@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">Detects when a blocked app or website comes to the foreground during an active focus session.</string>
+</resources>

@@ -3,6 +3,8 @@ package com.amalkphilip.scrollbane.core.data.di
 import com.amalkphilip.scrollbane.core.data.permissions.AndroidPermissionRepository
 import com.amalkphilip.scrollbane.core.data.repository.AndroidInstalledAppRepository
 import com.amalkphilip.scrollbane.core.data.repository.DataStoreUserPreferencesRepository
+import com.amalkphilip.scrollbane.core.data.repository.RoomActiveSessionRepository
+import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.InstalledAppRepository
 import com.amalkphilip.scrollbane.core.domain.repository.PermissionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.UserPreferencesRepository
@@ -26,4 +28,8 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindPermissionRepository(impl: AndroidPermissionRepository): PermissionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindActiveSessionRepository(impl: RoomActiveSessionRepository): ActiveSessionRepository
 }
