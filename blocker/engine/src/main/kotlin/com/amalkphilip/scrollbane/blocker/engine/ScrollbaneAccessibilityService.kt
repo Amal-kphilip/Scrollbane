@@ -5,7 +5,9 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.amalkphilip.scrollbane.core.domain.model.ActiveSession
+import com.amalkphilip.scrollbane.core.domain.model.AppIntention
 import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
+import com.amalkphilip.scrollbane.core.domain.repository.IntentionRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -15,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicReference
 
 class ScrollbaneAccessibilityService : AccessibilityService() {
@@ -23,11 +26,17 @@ class ScrollbaneAccessibilityService : AccessibilityService() {
     interface EngineEntryPoint {
         fun activeSessionRepository(): ActiveSessionRepository
 
+        fun intentionRepository(): IntentionRepository
+
+        fun intentionGatekeeper(): IntentionGatekeeper
+
         fun essentialPackagesResolver(): EssentialPackagesResolver
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val cachedSession = AtomicReference<ActiveSession?>(null)
+    private val cachedIntentions = AtomicReference<Map<String, AppIntention>>(emptyMap())
+    private var gatekeeper: IntentionGatekeeper? = null
     private var essentials: Set<String> = emptySet()
     private var lastBlockedAtElapsedMs: Long = 0L
 
@@ -39,22 +48,47 @@ class ScrollbaneAccessibilityService : AccessibilityService() {
                 EngineEntryPoint::class.java,
             )
         essentials = entryPoint.essentialPackagesResolver().resolveEssentials()
+        gatekeeper = entryPoint.intentionGatekeeper()
         serviceScope.launch {
             entryPoint.activeSessionRepository().activeSession.collect { session ->
                 cachedSession.set(session)
+            }
+        }
+        serviceScope.launch {
+            entryPoint.intentionRepository().observeIntentionsForDate(LocalDate.now().toString()).collect { list ->
+                cachedIntentions.set(list.associateBy { it.packageName })
             }
         }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val evt = event ?: return
-        val session = cachedSession.get() ?: return
-        val nowElapsed = SystemClock.elapsedRealtime()
-        if (session.remainingMs(nowElapsed) <= 0L) return
-
         val pkg = evt.packageName?.toString() ?: return
         if (pkg == applicationContext.packageName) return
 
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val session = cachedSession.get()
+        if (session != null && session.remainingMs(nowElapsed) > 0L) {
+            handleActiveSessionEvent(evt, pkg, session, nowElapsed)
+            return
+        }
+
+        if (evt.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            if (!cachedIntentions.get().containsKey(pkg)) return
+            val gk = gatekeeper ?: return
+            if (!gk.hasActivePass(pkg, nowElapsed) && nowElapsed - lastBlockedAtElapsedMs > 1_200L) {
+                lastBlockedAtElapsedMs = nowElapsed
+                gk.launchInterstitial(applicationContext, pkg)
+            }
+        }
+    }
+
+    private fun handleActiveSessionEvent(
+        evt: AccessibilityEvent,
+        pkg: String,
+        session: ActiveSession,
+        nowElapsed: Long,
+    ) {
         if (session.strict) {
             val windowText = collectVisibleTextLower(rootInActiveWindow)
             if (BlockPolicyEvaluator.isBeastModeTamperTarget(pkg, windowText, strict = true)) {

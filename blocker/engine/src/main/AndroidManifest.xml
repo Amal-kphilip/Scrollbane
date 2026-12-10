@@ -11,6 +11,14 @@
             android:noHistory="true"
             android:taskAffinity="" />
 
+        <activity
+            android:name=".IntentionInterstitialActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:taskAffinity="" />
+
         <service
             android:name=".ScrollbaneAccessibilityService"
             android:exported="false"

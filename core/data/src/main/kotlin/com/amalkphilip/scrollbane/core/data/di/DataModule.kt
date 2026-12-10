@@ -4,9 +4,13 @@ import com.amalkphilip.scrollbane.core.data.permissions.AndroidPermissionReposit
 import com.amalkphilip.scrollbane.core.data.repository.AndroidInstalledAppRepository
 import com.amalkphilip.scrollbane.core.data.repository.DataStoreUserPreferencesRepository
 import com.amalkphilip.scrollbane.core.data.repository.RoomActiveSessionRepository
+import com.amalkphilip.scrollbane.core.data.repository.RoomIntentionRepository
+import com.amalkphilip.scrollbane.core.data.repository.RoomStatsRepository
 import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.InstalledAppRepository
+import com.amalkphilip.scrollbane.core.domain.repository.IntentionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.PermissionRepository
+import com.amalkphilip.scrollbane.core.domain.repository.StatsRepository
 import com.amalkphilip.scrollbane.core.domain.repository.UserPreferencesRepository
 import dagger.Binds
 import dagger.Module
@@ -32,4 +36,12 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindActiveSessionRepository(impl: RoomActiveSessionRepository): ActiveSessionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindIntentionRepository(impl: RoomIntentionRepository): IntentionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindStatsRepository(impl: RoomStatsRepository): StatsRepository
 }
