@@ -1,0 +1,29 @@
+package com.amalkphilip.scrollbane.core.data.di
+
+import com.amalkphilip.scrollbane.core.data.permissions.AndroidPermissionRepository
+import com.amalkphilip.scrollbane.core.data.repository.AndroidInstalledAppRepository
+import com.amalkphilip.scrollbane.core.data.repository.DataStoreUserPreferencesRepository
+import com.amalkphilip.scrollbane.core.domain.repository.InstalledAppRepository
+import com.amalkphilip.scrollbane.core.domain.repository.PermissionRepository
+import com.amalkphilip.scrollbane.core.domain.repository.UserPreferencesRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class DataModule {
+    @Binds
+    @Singleton
+    abstract fun bindInstalledAppRepository(impl: AndroidInstalledAppRepository): InstalledAppRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUserPreferencesRepository(impl: DataStoreUserPreferencesRepository): UserPreferencesRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPermissionRepository(impl: AndroidPermissionRepository): PermissionRepository
+}
