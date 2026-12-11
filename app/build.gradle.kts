@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.plugin)
     alias(libs.plugins.android.junit5)
+    alias(libs.plugins.baselineprofile)
 }
 
 android {
@@ -34,6 +35,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+        create("benchmark") {
+            initWith(buildTypes.getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
         }
     }
 
@@ -84,6 +91,8 @@ dependencies {
     ksp(libs.hilt.work.compiler)
 
     debugImplementation(libs.leakcanary.android)
+    debugImplementation(libs.androidx.jankstats)
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit5.api)
     testRuntimeOnly(libs.junit5.engine)
