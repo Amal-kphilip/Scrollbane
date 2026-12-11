@@ -4,10 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -26,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,7 +32,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.amalkphilip.scrollbane.core.designsystem.component.EmptyState
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
 import com.amalkphilip.scrollbane.core.domain.model.AppPermission
 import com.amalkphilip.scrollbane.core.domain.model.InstalledApp
@@ -44,6 +39,7 @@ import com.amalkphilip.scrollbane.core.domain.repository.InstalledAppRepository
 import com.amalkphilip.scrollbane.core.domain.repository.PermissionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.UserPreferencesRepository
 import com.amalkphilip.scrollbane.feature.home.HomeRoute
+import com.amalkphilip.scrollbane.feature.leaderboard.LeaderboardRoute
 import com.amalkphilip.scrollbane.feature.onboarding.AppPickerScreen
 import com.amalkphilip.scrollbane.feature.onboarding.AppPickerUiState
 import com.amalkphilip.scrollbane.feature.onboarding.AuthRoute
@@ -206,10 +202,8 @@ private fun ScrollbaneRootNav(
                 )
             }
             composable<LeaderboardNavRoute> {
-                PhasePlaceholderTab(
-                    icon = Icons.Rounded.EmojiEvents,
-                    title = "Leaderboard",
-                    subtitle = "Coming in Phase 8",
+                LeaderboardRoute(
+                    onOpenAuth = { navController.navigate(AuthNavRoute) },
                 )
             }
             composable<ScreenTimeNavRoute> {
@@ -292,21 +286,4 @@ private fun AppPickerEditRoute(
             }
         },
     )
-}
-
-@Composable
-private fun PhasePlaceholderTab(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-) {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .background(ScrollbaneTheme.colors.surface),
-        contentAlignment = Alignment.Center,
-    ) {
-        EmptyState(icon = icon, title = title, subtitle = subtitle)
-    }
 }

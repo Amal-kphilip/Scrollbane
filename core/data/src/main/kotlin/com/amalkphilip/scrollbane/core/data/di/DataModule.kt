@@ -9,10 +9,12 @@ import com.amalkphilip.scrollbane.core.data.repository.RoomActiveSessionReposito
 import com.amalkphilip.scrollbane.core.data.repository.RoomIntentionRepository
 import com.amalkphilip.scrollbane.core.data.repository.RoomScheduleRepository
 import com.amalkphilip.scrollbane.core.data.repository.RoomStatsRepository
+import com.amalkphilip.scrollbane.core.data.repository.SupabaseLeaderboardRepository
 import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.AuthRepository
 import com.amalkphilip.scrollbane.core.domain.repository.InstalledAppRepository
 import com.amalkphilip.scrollbane.core.domain.repository.IntentionRepository
+import com.amalkphilip.scrollbane.core.domain.repository.LeaderboardRepository
 import com.amalkphilip.scrollbane.core.domain.repository.PermissionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.ScheduleRepository
 import com.amalkphilip.scrollbane.core.domain.repository.ScreenTimeRepository
@@ -62,4 +64,8 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindAuthRepository(impl: SupabaseAuthRepository): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLeaderboardRepository(impl: SupabaseLeaderboardRepository): LeaderboardRepository
 }
