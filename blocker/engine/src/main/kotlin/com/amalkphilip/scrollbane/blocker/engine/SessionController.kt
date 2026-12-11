@@ -107,7 +107,7 @@ class SessionController
                     true
                 }
 
-            if (canExact) {
+            if (canExact && pendingIntent != null) {
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.ELAPSED_REALTIME_WAKEUP,
                     SystemClock.elapsedRealtime() + delayMs,
@@ -119,7 +119,7 @@ class SessionController
                         .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
                         .setInputData(workDataOf(KEY_SESSION_ID to sessionId))
                         .build()
-                WorkManager.getInstance(context).enqueueUniqueWork(
+                runCatching { WorkManager.getInstance(context) }.getOrNull()?.enqueueUniqueWork(
                     "session_end_$sessionId",
                     ExistingWorkPolicy.REPLACE,
                     workRequest,
@@ -130,11 +130,11 @@ class SessionController
         private fun stopMonitorAndCancelAlarm(sessionId: String) {
             context.stopService(Intent(context, BlockerMonitorService::class.java))
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            alarmManager.cancel(buildEndPendingIntent(sessionId))
-            WorkManager.getInstance(context).cancelUniqueWork("session_end_$sessionId")
+            buildEndPendingIntent(sessionId)?.let { alarmManager.cancel(it) }
+            runCatching { WorkManager.getInstance(context) }.getOrNull()?.cancelUniqueWork("session_end_$sessionId")
         }
 
-        private fun buildEndPendingIntent(sessionId: String): PendingIntent {
+        private fun buildEndPendingIntent(sessionId: String): PendingIntent? {
             val intent =
                 Intent(context, SessionEndReceiver::class.java).apply {
                     putExtra(KEY_SESSION_ID, sessionId)

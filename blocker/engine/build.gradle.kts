@@ -4,7 +4,33 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.plugin)
+    alias(libs.plugins.kover)
     alias(libs.plugins.android.junit5)
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                androidGeneratedClasses()
+                classes(
+                    "*_Factory*",
+                    "*_HiltModules*",
+                    "*Hilt_*",
+                    "*_MembersInjector*",
+                    "*_AssistedFactory*",
+                    "hilt_aggregated_deps.*",
+                    "*ComposableSingletons*",
+                    "*BlockActivity*",
+                    "*IntentionInterstitialActivity*",
+                    "*BlockerMonitorService*",
+                    "*ScrollbaneAccessibilityService*",
+                    "*Receiver*",
+                    "*Worker*",
+                )
+            }
+        }
+    }
 }
 
 android {
@@ -18,6 +44,10 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
 
     compileOptions {
@@ -48,4 +78,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
 }

@@ -92,8 +92,8 @@ class ScheduleAlarmManager
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             val pendingIntent = buildPendingIntent()
             if (enabled.isEmpty()) {
-                alarmManager.cancel(pendingIntent)
-                WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+                pendingIntent?.let { alarmManager.cancel(it) }
+                runCatching { WorkManager.getInstance(context) }.getOrNull()?.cancelUniqueWork(WORK_NAME)
                 return
             }
 
@@ -108,7 +108,7 @@ class ScheduleAlarmManager
                     true
                 }
 
-            if (canExact) {
+            if (canExact && pendingIntent != null) {
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     nextTrigger,
@@ -119,7 +119,7 @@ class ScheduleAlarmManager
                     OneTimeWorkRequestBuilder<ScheduleTriggerWorker>()
                         .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
                         .build()
-                WorkManager.getInstance(context).enqueueUniqueWork(
+                runCatching { WorkManager.getInstance(context) }.getOrNull()?.enqueueUniqueWork(
                     WORK_NAME,
                     ExistingWorkPolicy.REPLACE,
                     req,
@@ -144,7 +144,7 @@ class ScheduleAlarmManager
             return candidates.minOrNull()?.toInstant()?.toEpochMilli()
         }
 
-        private fun buildPendingIntent(): PendingIntent {
+        private fun buildPendingIntent(): PendingIntent? {
             val intent = Intent(context, ScheduleTriggerReceiver::class.java)
             return PendingIntent.getBroadcast(
                 context,

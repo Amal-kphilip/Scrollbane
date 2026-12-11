@@ -1,9 +1,10 @@
+# TODO: Replace this hand-written baseline profile with a generated profile from a :baselineprofile macrobenchmark module.
 HSPLcom/amalkphilip/scrollbane/ScrollbaneApp;->onCreate()V
 HSPLcom/amalkphilip/scrollbane/MainActivity;->onCreate(Landroid/os/Bundle;)V
 HSPLcom/amalkphilip/scrollbane/core/designsystem/theme/ThemeKt;->ScrollbaneTheme(Z Lkotlin/jvm/functions/Function2; Landroidx/compose/runtime/Composer; I I)V
 HSPLcom/amalkphilip/scrollbane/core/designsystem/component/FlipClockKt;->FlipClock(J Landroidx/compose/ui/Modifier; Landroidx/compose/runtime/Composer; I I)V
 HSPLcom/amalkphilip/scrollbane/core/designsystem/component/WeekArcCarouselKt;->WeekArcCarousel(Ljava/util/List; Lkotlin/jvm/functions/Function1; Landroidx/compose/ui/Modifier; Landroidx/compose/runtime/Composer; I I)V
-HSPLcom/amalkphilip/scrollbane/core/designsystem/component/PrimaryButton3DKt;->PrimaryButton3D(Ljava/lang/String; Lkotlin/jvm/functions/Function0; Landroidx/compose/ui/Modifier; Z Landroidx/compose/ui/graphics/vector/ImageVector; Landroidx/compose/ui/graphics/Color; Landroidx/compose/ui/graphics/Color; Landroidx/compose/runtime/Composer; I I)V
+HSPLcom/amalkphilip/scrollbane/core/designsystem/component/PrimaryButton3DKt;->PrimaryButton3D(Ljava/lang/String; Lkotlin/jvm/functions/Function0; Landroidx/compose/ui/Modifier; Z Landroidx/compose/ui/graphics/vector/ImageVector; Landroidx/compose/ui/graphics/Color; Landroidx.compose/ui/graphics/Color; Landroidx/compose/runtime/Composer; I I)V
 HSPLcom/amalkphilip/scrollbane/feature/home/HomeScreenKt;->HomeRoute(Lkotlin/jvm/functions/Function0; Lkotlin/jvm/functions/Function0; Lkotlin/jvm/functions/Function0; Landroidx/compose/ui/Modifier; Lcom/amalkphilip/scrollbane/feature/home/HomeViewModel; Landroidx/compose/runtime/Composer; I I)V
 HSPLcom/amalkphilip/scrollbane/blocker/engine/BlockActivity;->onCreate(Landroid/os/Bundle;)V
 HSPLcom/amalkphilip/scrollbane/blocker/engine/ScrollbaneAccessibilityService;->onAccessibilityEvent(Landroid/view/accessibility/AccessibilityEvent;)V

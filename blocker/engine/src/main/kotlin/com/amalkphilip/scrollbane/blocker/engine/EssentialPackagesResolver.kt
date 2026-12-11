@@ -28,7 +28,7 @@ class EssentialPackagesResolver
             }
 
             runCatching {
-                val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                val homeIntent = Intent(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_HOME) }
                 val resolved = context.packageManager.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
                 resolved?.activityInfo?.packageName?.let { result.add(it) }
             }

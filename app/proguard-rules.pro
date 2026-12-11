@@ -18,3 +18,6 @@
 -keepclasseswithmembers class com.amalkphilip.scrollbane.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# Tink / ErrorProne compile-only annotations
+-dontwarn com.google.errorprone.annotations.**

@@ -175,16 +175,20 @@ private fun ScrollbaneRootNav(
             }
         },
     ) { innerPadding ->
+        val startDestination = remember { if (onboardingDone) HomeNavRoute else OnboardingNavRoute }
         NavHost(
             navController = navController,
-            startDestination = if (onboardingDone) HomeNavRoute else OnboardingNavRoute,
+            startDestination = startDestination,
             modifier = Modifier.padding(innerPadding),
         ) {
             composable<OnboardingNavRoute> {
                 OnboardingRoute(
                     onFinished = {
-                        navController.navigate(HomeNavRoute) {
-                            popUpTo(OnboardingNavRoute) { inclusive = true }
+                        if (navController.currentDestination?.hasRoute<OnboardingNavRoute>() == true) {
+                            navController.navigate(HomeNavRoute) {
+                                popUpTo(OnboardingNavRoute) { inclusive = true }
+                                launchSingleTop = true
+                            }
                         }
                     },
                 )
