@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -7,6 +9,14 @@ plugins {
     alias(libs.plugins.android.junit5)
 }
 
+val secretsProps =
+    Properties().apply {
+        val defaultsFile = rootProject.file("secrets.defaults.properties")
+        if (defaultsFile.exists()) defaultsFile.inputStream().use { load(it) }
+        val localFile = rootProject.file("local.properties")
+        if (localFile.exists()) localFile.inputStream().use { load(it) }
+    }
+
 android {
     namespace = "com.amalkphilip.scrollbane.core.data"
     compileSdk = 36
@@ -14,8 +24,10 @@ android {
     defaultConfig {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "SUPABASE_URL", "\"\"")
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"\"")
+        val supabaseUrl = secretsProps.getProperty("SUPABASE_URL", "")
+        val supabaseKey = secretsProps.getProperty("SUPABASE_PUBLISHABLE_KEY", "")
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabaseKey\"")
     }
 
     buildFeatures {
