@@ -37,8 +37,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,7 +51,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,6 +63,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amalkphilip.scrollbane.core.designsystem.component.AppBadgeVisual
 import com.amalkphilip.scrollbane.core.designsystem.component.AppIconStack
+import com.amalkphilip.scrollbane.core.designsystem.component.ConfettiOverlay
 import com.amalkphilip.scrollbane.core.designsystem.component.FlipClock
 import com.amalkphilip.scrollbane.core.designsystem.component.GradientHeader
 import com.amalkphilip.scrollbane.core.designsystem.component.PrimaryButton3D
@@ -183,77 +191,95 @@ private fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = ScrollbaneTheme.colors
+    val haptic = LocalHapticFeedback.current
+    var prevXp by remember { mutableIntStateOf(state.stats.totalXp) }
+    var confettiTrigger by remember { mutableIntStateOf(0) }
+    var streakBounce by remember { mutableStateOf(false) }
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .background(colors.surface)
-                .verticalScroll(rememberScrollState()),
-    ) {
-        GradientHeader {
+    LaunchedEffect(state.stats.totalXp) {
+        if (state.stats.totalXp > prevXp && prevXp > 0) {
+            confettiTrigger += 1
+            streakBounce = true
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        prevXp = state.stats.totalXp
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .background(colors.surface)
+                    .verticalScroll(rememberScrollState()),
+        ) {
+            GradientHeader {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 14.dp),
+                ) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier =
+                                Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.22f))
+                                    .clickable(onClick = onProfileClick),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Person,
+                                contentDescription = "Open profile",
+                                tint = Color.White,
+                            )
+                        }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StreakPill(streakDays = state.stats.streakDays, bounceTrigger = streakBounce)
+                            XpPill(xp = state.stats.totalXp)
+                        }
+                    }
+
+                    WeekArcCarousel(
+                        days = state.weekDays,
+                        onDayClick = {},
+                    )
+                }
+            }
+
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.22f))
-                                .clickable(onClick = onProfileClick),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Person,
-                            contentDescription = "Open profile",
-                            tint = Color.White,
-                        )
-                    }
+                TimeBlockedCard(
+                    state = state,
+                    onModeClick = onModeClick,
+                    onDurationClick = onDurationClick,
+                    onBlockNowClick = onBlockNowClick,
+                )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StreakPill(streakDays = state.stats.streakDays)
-                        XpPill(xp = state.stats.totalXp)
-                    }
-                }
-
-                WeekArcCarousel(
-                    days = state.weekDays,
-                    onDayClick = {},
+                AppIntentionsCard(
+                    intentions = state.intentions,
+                    onAddClick = onAddIntentionClick,
                 )
             }
         }
 
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            TimeBlockedCard(
-                state = state,
-                onModeClick = onModeClick,
-                onDurationClick = onDurationClick,
-                onBlockNowClick = onBlockNowClick,
-            )
-
-            AppIntentionsCard(
-                intentions = state.intentions,
-                onAddClick = onAddIntentionClick,
-            )
-        }
+        ConfettiOverlay(triggerKey = confettiTrigger)
     }
 }
 
@@ -273,7 +299,10 @@ private fun TimeBlockedCard(
             text = if (isRunning) "Focusing now" else "Time Blocked today",
             style = MaterialTheme.typography.headlineMedium,
             color = colors.textPrimary,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
+            modifier =
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .semantics { heading() },
         )
         Spacer(modifier = Modifier.height(8.dp))
         Box(
