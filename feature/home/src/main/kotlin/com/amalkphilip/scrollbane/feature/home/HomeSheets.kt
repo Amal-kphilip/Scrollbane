@@ -25,13 +25,17 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -392,12 +396,20 @@ fun EndSessionFrictionSheet(
 @Composable
 fun ProfileSheet(
     username: String,
+    isSignedIn: Boolean,
     onOpenBackgroundSettings: () -> Unit,
     onGetHelp: () -> Unit,
+    onUpdateUsername: (String) -> Unit,
+    onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = ScrollbaneTheme.colors
+    var showEditUsername by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var draftUsername by remember(username) { mutableStateOf(username) }
+
     ScrollbaneBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier =
@@ -427,7 +439,11 @@ fun ProfileSheet(
                     text = if (username.startsWith("@")) username else "@$username",
                     style = MaterialTheme.typography.headlineMedium,
                     color = colors.textPrimary,
+                    modifier = Modifier.weight(1f),
                 )
+                TextButton(onClick = { showEditUsername = true }) {
+                    Icon(Icons.Rounded.Edit, contentDescription = "Edit username", modifier = Modifier.size(18.dp))
+                }
             }
 
             Text(
@@ -475,27 +491,133 @@ fun ProfileSheet(
                 }
             }
 
-            Text(
-                text = "Account",
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.textSecondary,
+            ProfileAccountSection(
+                isSignedIn = isSignedIn,
+                onSignIn = onSignIn,
+                onSignOut = onSignOut,
+                onRequestDelete = { showDeleteConfirm = true },
             )
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+    }
+
+    ProfileDialogs(
+        showEditUsername = showEditUsername,
+        draftUsername = draftUsername,
+        onDraftChange = { draftUsername = it },
+        onConfirmEdit = {
+            onUpdateUsername(draftUsername)
+            showEditUsername = false
+        },
+        onDismissEdit = { showEditUsername = false },
+        showDeleteConfirm = showDeleteConfirm,
+        onConfirmDelete = {
+            showDeleteConfirm = false
+            onDeleteAccount()
+        },
+        onDismissDelete = { showDeleteConfirm = false },
+    )
+}
+
+@Composable
+private fun ProfileAccountSection(
+    isSignedIn: Boolean,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+    onRequestDelete: () -> Unit,
+) {
+    val colors = ScrollbaneTheme.colors
+    Text(
+        text = "Account",
+        style = MaterialTheme.typography.titleMedium,
+        color = colors.textSecondary,
+    )
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(ScrollbaneRadii.InnerCard))
+                .background(colors.innerCard),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = if (isSignedIn) onSignOut else onSignIn)
+                    .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (isSignedIn) Icons.AutoMirrored.Rounded.Logout else Icons.Rounded.Login,
+                contentDescription = null,
+                tint = if (isSignedIn) colors.danger else colors.primary,
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = if (isSignedIn) "Sign Out" else "Sign In / Sync Account",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (isSignedIn) colors.danger else colors.primary,
+            )
+        }
+        if (isSignedIn) {
+            HorizontalDivider(color = colors.border)
             Row(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(ScrollbaneRadii.InnerCard))
-                        .background(colors.innerCard)
-                        .clickable(onClick = onSignOut)
+                        .clickable(onClick = onRequestDelete)
                         .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, tint = colors.danger)
+                Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = colors.danger)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text("Sign Out", style = MaterialTheme.typography.titleMedium, color = colors.danger)
+                Text("Delete Account", style = MaterialTheme.typography.titleMedium, color = colors.danger)
             }
-            Spacer(modifier = Modifier.height(6.dp))
         }
+    }
+}
+
+@Composable
+private fun ProfileDialogs(
+    showEditUsername: Boolean,
+    draftUsername: String,
+    onDraftChange: (String) -> Unit,
+    onConfirmEdit: () -> Unit,
+    onDismissEdit: () -> Unit,
+    showDeleteConfirm: Boolean,
+    onConfirmDelete: () -> Unit,
+    onDismissDelete: () -> Unit,
+) {
+    val colors = ScrollbaneTheme.colors
+    if (showEditUsername) {
+        AlertDialog(
+            onDismissRequest = onDismissEdit,
+            title = { Text("Edit Username") },
+            text = {
+                OutlinedTextField(
+                    value = draftUsername,
+                    onValueChange = onDraftChange,
+                    prefix = { Text("@") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = { TextButton(onClick = onConfirmEdit) { Text("Save") } },
+            dismissButton = { TextButton(onClick = onDismissEdit) { Text("Cancel") } },
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = onDismissDelete,
+            title = { Text("Delete Account?") },
+            text = {
+                Text("This permanently deletes your profile, XP, and league history from our servers.")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmDelete) { Text("Delete Forever", color = colors.danger) }
+            },
+            dismissButton = { TextButton(onClick = onDismissDelete) { Text("Cancel") } },
+        )
     }
 }
 

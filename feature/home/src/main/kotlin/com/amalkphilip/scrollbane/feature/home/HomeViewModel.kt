@@ -9,11 +9,13 @@ import com.amalkphilip.scrollbane.core.designsystem.component.WeekDayItem
 import com.amalkphilip.scrollbane.core.domain.gamification.XpCalculator
 import com.amalkphilip.scrollbane.core.domain.model.ActiveSession
 import com.amalkphilip.scrollbane.core.domain.model.AppIntention
+import com.amalkphilip.scrollbane.core.domain.model.AuthState
 import com.amalkphilip.scrollbane.core.domain.model.BlockMode
 import com.amalkphilip.scrollbane.core.domain.model.HomeStatsSummary
 import com.amalkphilip.scrollbane.core.domain.model.InstalledApp
 import com.amalkphilip.scrollbane.core.domain.model.UserPreferences
 import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
+import com.amalkphilip.scrollbane.core.domain.repository.AuthRepository
 import com.amalkphilip.scrollbane.core.domain.repository.InstalledAppRepository
 import com.amalkphilip.scrollbane.core.domain.repository.IntentionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.StatsRepository
@@ -41,14 +43,11 @@ data class HomeUiState(
     val intentions: List<AppIntention> = emptyList(),
     val installedApps: List<InstalledApp> = emptyList(),
     val weekDays: List<WeekDayItem> = emptyList(),
+    val username: String = "amal",
+    val isSignedIn: Boolean = false,
 ) {
     val displayClockSeconds: Long
-        get() =
-            if (activeSession != null) {
-                sessionRemainingSeconds
-            } else {
-                stats.todayBlockedMs / 1000L
-            }
+        get() = if (activeSession != null) sessionRemainingSeconds else stats.todayBlockedMs / 1000L
 
     val previewXp: Int
         get() =
@@ -69,6 +68,7 @@ class HomeViewModel
         private val statsRepository: StatsRepository,
         private val installedAppRepository: InstalledAppRepository,
         private val sessionController: SessionController,
+        private val authRepository: AuthRepository,
     ) : ViewModel() {
         private val todayKey = LocalDate.now().toString()
         private val installedAppsFlow = MutableStateFlow<List<InstalledApp>>(emptyList())
@@ -88,6 +88,7 @@ class HomeViewModel
                 statsRepository.observeHomeStats(todayKey),
                 intentionRepository.observeIntentionsForDate(todayKey),
                 installedAppsFlow,
+                authRepository.authState,
                 tickerFlow,
             ) { values ->
                 val prefs = values[0] as UserPreferences
@@ -99,9 +100,11 @@ class HomeViewModel
 
                 @Suppress("UNCHECKED_CAST")
                 val apps = values[4] as List<InstalledApp>
-                val nowElapsed = values[5] as Long
+                val auth = values[5] as AuthState
+                val nowElapsed = values[6] as Long
 
                 val remainingSec = session?.let { (it.remainingMs(nowElapsed) / 1000L).coerceAtLeast(0L) } ?: 0L
+                val user = (auth as? AuthState.SignedIn)?.user
                 HomeUiState(
                     preferences = prefs,
                     activeSession = session,
@@ -110,6 +113,8 @@ class HomeViewModel
                     intentions = intentions,
                     installedApps = apps,
                     weekDays = buildWeekCarousel(stats),
+                    username = user?.username ?: "amal",
+                    isSignedIn = user != null,
                 )
             }.stateIn(
                 scope = viewModelScope,
@@ -124,15 +129,11 @@ class HomeViewModel
         }
 
         fun setBlockMode(mode: BlockMode) {
-            viewModelScope.launch {
-                userPreferencesRepository.setBlockMode(mode)
-            }
+            viewModelScope.launch { userPreferencesRepository.setBlockMode(mode) }
         }
 
         fun setBlockedPackages(packages: Set<String>) {
-            viewModelScope.launch {
-                userPreferencesRepository.setBlockedPackages(packages)
-            }
+            viewModelScope.launch { userPreferencesRepository.setBlockedPackages(packages) }
         }
 
         fun setDurationAndBeast(
@@ -159,9 +160,7 @@ class HomeViewModel
 
         fun confirmEndSessionEarly() {
             val id = uiState.value.activeSession?.id ?: return
-            viewModelScope.launch {
-                sessionController.endSessionEarly(id)
-            }
+            viewModelScope.launch { sessionController.endSessionEarly(id) }
         }
 
         fun saveIntention(
@@ -176,9 +175,19 @@ class HomeViewModel
         }
 
         fun deleteIntention(packageName: String) {
-            viewModelScope.launch {
-                intentionRepository.deleteIntention(packageName)
-            }
+            viewModelScope.launch { intentionRepository.deleteIntention(packageName) }
+        }
+
+        fun updateUsername(username: String) {
+            viewModelScope.launch { authRepository.updateUsername(username) }
+        }
+
+        fun signOut() {
+            viewModelScope.launch { authRepository.signOut() }
+        }
+
+        fun deleteAccount() {
+            viewModelScope.launch { authRepository.deleteAccount() }
         }
 
         private fun buildWeekCarousel(stats: HomeStatsSummary): List<WeekDayItem> {

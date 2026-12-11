@@ -72,6 +72,7 @@ import com.amalkphilip.scrollbane.core.domain.model.BlockMode
 fun HomeRoute(
     onOpenAppPicker: () -> Unit,
     onOpenBackgroundSettings: () -> Unit,
+    onOpenAuth: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -146,13 +147,26 @@ fun HomeRoute(
 
     if (showProfileSheet) {
         ProfileSheet(
-            username = "amal",
+            username = state.username,
+            isSignedIn = state.isSignedIn,
             onOpenBackgroundSettings = {
                 showProfileSheet = false
                 onOpenBackgroundSettings()
             },
             onGetHelp = { showProfileSheet = false },
-            onSignOut = { showProfileSheet = false },
+            onUpdateUsername = viewModel::updateUsername,
+            onSignIn = {
+                showProfileSheet = false
+                onOpenAuth()
+            },
+            onSignOut = {
+                showProfileSheet = false
+                viewModel.signOut()
+            },
+            onDeleteAccount = {
+                showProfileSheet = false
+                viewModel.deleteAccount()
+            },
             onDismiss = { showProfileSheet = false },
         )
     }

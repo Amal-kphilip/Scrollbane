@@ -1,0 +1,94 @@
+package com.amalkphilip.scrollbane.feature.onboarding
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.amalkphilip.scrollbane.core.domain.model.AuthResult
+import com.amalkphilip.scrollbane.core.domain.repository.AuthRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@Immutable
+data class AuthUiState(
+    val email: String = "",
+    val otpCode: String = "",
+    val username: String = "",
+    val otpSent: Boolean = false,
+    val needsUsername: Boolean = false,
+    val isBusy: Boolean = false,
+    val errorMessage: String? = null,
+)
+
+@HiltViewModel
+class AuthViewModel
+    @Inject
+    constructor(
+        private val authRepository: AuthRepository,
+    ) : ViewModel() {
+        private val _uiState = MutableStateFlow(AuthUiState())
+        val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+        fun onEmailChange(value: String) {
+            _uiState.update { it.copy(email = value, errorMessage = null) }
+        }
+
+        fun onOtpChange(value: String) {
+            _uiState.update { it.copy(otpCode = value, errorMessage = null) }
+        }
+
+        fun onUsernameChange(value: String) {
+            _uiState.update { it.copy(username = value, errorMessage = null) }
+        }
+
+        fun sendOtp() {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isBusy = true, errorMessage = null) }
+                when (val res = authRepository.sendEmailOtp(_uiState.value.email)) {
+                    is AuthResult.Success -> _uiState.update { it.copy(isBusy = false, otpSent = true) }
+                    is AuthResult.Error -> _uiState.update { it.copy(isBusy = false, errorMessage = res.message) }
+                }
+            }
+        }
+
+        fun verifyOtp() {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isBusy = true, errorMessage = null) }
+                when (val res = authRepository.verifyEmailOtp(_uiState.value.email, _uiState.value.otpCode)) {
+                    is AuthResult.Success -> _uiState.update { it.copy(isBusy = false, needsUsername = true) }
+                    is AuthResult.Error -> _uiState.update { it.copy(isBusy = false, errorMessage = res.message) }
+                }
+            }
+        }
+
+        fun saveUsername(onDone: () -> Unit) {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isBusy = true, errorMessage = null) }
+                when (val res = authRepository.updateUsername(_uiState.value.username)) {
+                    is AuthResult.Success -> {
+                        _uiState.update { it.copy(isBusy = false) }
+                        onDone()
+                    }
+                    is AuthResult.Error -> _uiState.update { it.copy(isBusy = false, errorMessage = res.message) }
+                }
+            }
+        }
+
+        fun continueOffline(onDone: () -> Unit) {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isBusy = true, errorMessage = null) }
+                val fallbackName = _uiState.value.username.ifBlank { "amal" }
+                when (val res = authRepository.signInOfflineDemo(fallbackName)) {
+                    is AuthResult.Success -> {
+                        _uiState.update { it.copy(isBusy = false) }
+                        onDone()
+                    }
+                    is AuthResult.Error -> _uiState.update { it.copy(isBusy = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }

@@ -46,6 +46,7 @@ import com.amalkphilip.scrollbane.core.domain.repository.UserPreferencesReposito
 import com.amalkphilip.scrollbane.feature.home.HomeRoute
 import com.amalkphilip.scrollbane.feature.onboarding.AppPickerScreen
 import com.amalkphilip.scrollbane.feature.onboarding.AppPickerUiState
+import com.amalkphilip.scrollbane.feature.onboarding.AuthRoute
 import com.amalkphilip.scrollbane.feature.onboarding.BackgroundSettingsScreen
 import com.amalkphilip.scrollbane.feature.onboarding.OnboardingRoute
 import com.amalkphilip.scrollbane.feature.schedules.SchedulesRoute
@@ -76,6 +77,9 @@ data object AppPickerNavRoute
 
 @Serializable
 data object BackgroundSettingsNavRoute
+
+@Serializable
+data object AuthNavRoute
 
 private data class TopTab(
     val route: Any,
@@ -193,6 +197,7 @@ private fun ScrollbaneRootNav(
                 HomeRoute(
                     onOpenAppPicker = { navController.navigate(AppPickerNavRoute) },
                     onOpenBackgroundSettings = { navController.navigate(BackgroundSettingsNavRoute) },
+                    onOpenAuth = { navController.navigate(AuthNavRoute) },
                 )
             }
             composable<SchedulesNavRoute> {
@@ -223,6 +228,11 @@ private fun ScrollbaneRootNav(
                     onRequestBatteryExemption = {
                         permissionRepository.openPermissionSettings(AppPermission.BATTERY_OPTIMIZATION)
                     },
+                )
+            }
+            composable<AuthNavRoute> {
+                AuthRoute(
+                    onAuthenticated = { navController.popBackStack() },
                 )
             }
         }

@@ -1,18 +1,26 @@
 package com.amalkphilip.scrollbane.core.data.repository
 
+import android.content.Context
 import android.os.SystemClock
+import com.amalkphilip.scrollbane.core.data.sync.SyncOutboxWorker
+import com.amalkphilip.scrollbane.core.database.dao.OutboxDao
 import com.amalkphilip.scrollbane.core.database.dao.SessionDao
 import com.amalkphilip.scrollbane.core.database.entity.DailyStatsEntity
+import com.amalkphilip.scrollbane.core.database.entity.OutboxEntity
 import com.amalkphilip.scrollbane.core.database.entity.SessionEntity
 import com.amalkphilip.scrollbane.core.domain.model.ActiveSession
 import com.amalkphilip.scrollbane.core.domain.model.BlockMode
 import com.amalkphilip.scrollbane.core.domain.model.SessionStatus
 import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import javax.inject.Inject
@@ -22,7 +30,9 @@ import javax.inject.Singleton
 class RoomActiveSessionRepository
     @Inject
     constructor(
+        @ApplicationContext private val context: Context,
         private val sessionDao: SessionDao,
+        private val outboxDao: OutboxDao,
     ) : ActiveSessionRepository {
         @OptIn(ExperimentalCoroutinesApi::class)
         override val activeSession: Flow<ActiveSession?> =
@@ -130,6 +140,33 @@ class RoomActiveSessionRepository
                         goalMet = newBlocked >= 2 * 3600_000L,
                     ),
                 )
+            }
+            if (current != null && current.id == sessionId) {
+                val payload =
+                    buildJsonObject {
+                        put("idempotency_key", current.idempotencyKey)
+                        put("started_at", Instant.ofEpochMilli(current.startedAtWallMs).toString())
+                        put("ended_at", Instant.ofEpochMilli(endedAtWallMs).toString())
+                        put("elapsed_ms", totalAccumulated)
+                        put("planned_ms", current.plannedMs)
+                        put("mode", current.mode)
+                        put("strict", current.strict)
+                        put("status", status.name)
+                        current.scheduleId?.let { put("schedule_id", it) }
+                        emergencyUnlockReason?.let { put("emergency_unlock_reason", it) }
+                    }
+                outboxDao.enqueue(
+                    OutboxEntity(
+                        id = UUID.randomUUID().toString(),
+                        eventType = "SESSION_EVENT",
+                        payloadJson = payload.toString(),
+                        idempotencyKey = current.idempotencyKey,
+                        attempts = 0,
+                        nextRetryAtMs = 0L,
+                        createdAtMs = endedAtWallMs,
+                    ),
+                )
+                SyncOutboxWorker.enqueue(context)
             }
         }
 

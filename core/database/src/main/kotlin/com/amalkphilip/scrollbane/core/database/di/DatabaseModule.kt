@@ -6,6 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.amalkphilip.scrollbane.core.database.ScrollbaneDatabase
 import com.amalkphilip.scrollbane.core.database.dao.IntentionDao
+import com.amalkphilip.scrollbane.core.database.dao.OutboxDao
 import com.amalkphilip.scrollbane.core.database.dao.ScheduleDao
 import com.amalkphilip.scrollbane.core.database.dao.SessionDao
 import com.amalkphilip.scrollbane.core.database.dao.StatsDao
@@ -71,6 +72,23 @@ object DatabaseModule {
             }
         }
 
+    private val MIGRATION_3_4 =
+        object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `outbox_events` (" +
+                        "`id` TEXT NOT NULL, " +
+                        "`eventType` TEXT NOT NULL, " +
+                        "`payloadJson` TEXT NOT NULL, " +
+                        "`idempotencyKey` TEXT NOT NULL, " +
+                        "`attempts` INTEGER NOT NULL, " +
+                        "`nextRetryAtMs` INTEGER NOT NULL, " +
+                        "`createdAtMs` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))",
+                )
+            }
+        }
+
     @Provides
     @Singleton
     fun provideDatabase(
@@ -80,7 +98,7 @@ object DatabaseModule {
             context,
             ScrollbaneDatabase::class.java,
             "scrollbane.db",
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
 
     @Provides
     fun provideSessionDao(db: ScrollbaneDatabase): SessionDao = db.sessionDao()
@@ -93,4 +111,7 @@ object DatabaseModule {
 
     @Provides
     fun provideScheduleDao(db: ScrollbaneDatabase): ScheduleDao = db.scheduleDao()
+
+    @Provides
+    fun provideOutboxDao(db: ScrollbaneDatabase): OutboxDao = db.outboxDao()
 }

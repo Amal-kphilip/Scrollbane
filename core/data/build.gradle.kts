@@ -14,6 +14,12 @@ android {
     defaultConfig {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "SUPABASE_URL", "\"\"")
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {
