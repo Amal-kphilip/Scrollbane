@@ -122,7 +122,7 @@ fun SessionCard(
             ) {
                 Text(
                     text = timeRange,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
                     maxLines = 1,
                 )
@@ -193,14 +193,17 @@ fun IdeaCard(
                     color = colors.textPrimary,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = timeRange,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.labelMedium,
                         color = colors.textSecondary,
+                        maxLines = 1,
                     )
                     XpPill(xp = xpReward, prefix = "+")
                 }

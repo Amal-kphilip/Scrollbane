@@ -48,6 +48,7 @@ import com.amalkphilip.scrollbane.feature.onboarding.AppPickerScreen
 import com.amalkphilip.scrollbane.feature.onboarding.AppPickerUiState
 import com.amalkphilip.scrollbane.feature.onboarding.BackgroundSettingsScreen
 import com.amalkphilip.scrollbane.feature.onboarding.OnboardingRoute
+import com.amalkphilip.scrollbane.feature.schedules.SchedulesRoute
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -194,10 +195,8 @@ private fun ScrollbaneRootNav(
                 )
             }
             composable<SchedulesNavRoute> {
-                PhasePlaceholderTab(
-                    icon = Icons.Rounded.CalendarMonth,
-                    title = "Scheduled Sessions",
-                    subtitle = "Coming next in Phase 5",
+                SchedulesRoute(
+                    onOpenBlockedApps = { navController.navigate(AppPickerNavRoute) },
                 )
             }
             composable<LeaderboardNavRoute> {

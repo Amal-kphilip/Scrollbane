@@ -3,11 +3,14 @@ package com.amalkphilip.scrollbane.core.database
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.amalkphilip.scrollbane.core.database.dao.IntentionDao
+import com.amalkphilip.scrollbane.core.database.dao.ScheduleDao
 import com.amalkphilip.scrollbane.core.database.dao.SessionDao
 import com.amalkphilip.scrollbane.core.database.dao.StatsDao
 import com.amalkphilip.scrollbane.core.database.entity.DailyStatsEntity
 import com.amalkphilip.scrollbane.core.database.entity.IntentionEntity
 import com.amalkphilip.scrollbane.core.database.entity.IntentionUsageEntity
+import com.amalkphilip.scrollbane.core.database.entity.ScheduleAppEntity
+import com.amalkphilip.scrollbane.core.database.entity.ScheduleEntity
 import com.amalkphilip.scrollbane.core.database.entity.SessionAppEntity
 import com.amalkphilip.scrollbane.core.database.entity.SessionEntity
 
@@ -18,8 +21,10 @@ import com.amalkphilip.scrollbane.core.database.entity.SessionEntity
         DailyStatsEntity::class,
         IntentionEntity::class,
         IntentionUsageEntity::class,
+        ScheduleEntity::class,
+        ScheduleAppEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class ScrollbaneDatabase : RoomDatabase() {
@@ -28,4 +33,6 @@ abstract class ScrollbaneDatabase : RoomDatabase() {
     abstract fun intentionDao(): IntentionDao
 
     abstract fun statsDao(): StatsDao
+
+    abstract fun scheduleDao(): ScheduleDao
 }

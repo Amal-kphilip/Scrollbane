@@ -24,6 +24,9 @@ class BootReceiver : BroadcastReceiver() {
     @Inject
     lateinit var sessionController: SessionController
 
+    @Inject
+    lateinit var scheduleAlarmManager: ScheduleAlarmManager
+
     override fun onReceive(
         context: Context,
         intent: Intent,
@@ -44,6 +47,7 @@ class BootReceiver : BroadcastReceiver() {
                         sessionController.completeSession(active.id)
                     }
                 }
+                scheduleAlarmManager.evaluateAndReschedule()
             } finally {
                 pendingResult.finish()
             }
@@ -55,6 +59,9 @@ class BootReceiver : BroadcastReceiver() {
 class SessionEndReceiver : BroadcastReceiver() {
     @Inject
     lateinit var sessionController: SessionController
+
+    @Inject
+    lateinit var scheduleAlarmManager: ScheduleAlarmManager
 
     override fun onReceive(
         context: Context,
