@@ -49,6 +49,7 @@ import com.amalkphilip.scrollbane.feature.onboarding.AppPickerUiState
 import com.amalkphilip.scrollbane.feature.onboarding.BackgroundSettingsScreen
 import com.amalkphilip.scrollbane.feature.onboarding.OnboardingRoute
 import com.amalkphilip.scrollbane.feature.schedules.SchedulesRoute
+import com.amalkphilip.scrollbane.feature.screentime.ScreenTimeRoute
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -207,11 +208,7 @@ private fun ScrollbaneRootNav(
                 )
             }
             composable<ScreenTimeNavRoute> {
-                PhasePlaceholderTab(
-                    icon = Icons.Rounded.HourglassBottom,
-                    title = "Screen Time",
-                    subtitle = "Coming in Phase 6",
-                )
+                ScreenTimeRoute()
             }
             composable<AppPickerNavRoute> {
                 AppPickerEditRoute(

@@ -2,6 +2,7 @@ package com.amalkphilip.scrollbane.core.data.di
 
 import com.amalkphilip.scrollbane.core.data.permissions.AndroidPermissionRepository
 import com.amalkphilip.scrollbane.core.data.repository.AndroidInstalledAppRepository
+import com.amalkphilip.scrollbane.core.data.repository.AndroidScreenTimeRepository
 import com.amalkphilip.scrollbane.core.data.repository.DataStoreUserPreferencesRepository
 import com.amalkphilip.scrollbane.core.data.repository.RoomActiveSessionRepository
 import com.amalkphilip.scrollbane.core.data.repository.RoomIntentionRepository
@@ -12,6 +13,7 @@ import com.amalkphilip.scrollbane.core.domain.repository.InstalledAppRepository
 import com.amalkphilip.scrollbane.core.domain.repository.IntentionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.PermissionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.ScheduleRepository
+import com.amalkphilip.scrollbane.core.domain.repository.ScreenTimeRepository
 import com.amalkphilip.scrollbane.core.domain.repository.StatsRepository
 import com.amalkphilip.scrollbane.core.domain.repository.UserPreferencesRepository
 import dagger.Binds
@@ -50,4 +52,8 @@ abstract class DataModule {
     @Binds
     @Singleton
     abstract fun bindScheduleRepository(impl: RoomScheduleRepository): ScheduleRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindScreenTimeRepository(impl: AndroidScreenTimeRepository): ScreenTimeRepository
 }
