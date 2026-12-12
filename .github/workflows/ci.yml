@@ -178,10 +178,11 @@ jobs:
           deno-version: v2.x
 
       - name: Deno lint, format check, and unit tests
+        working-directory: supabase/functions
         run: |
-          deno lint supabase/functions
-          deno fmt --check supabase/functions
-          deno test supabase/functions
+          deno lint
+          deno fmt --check
+          deno test
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
