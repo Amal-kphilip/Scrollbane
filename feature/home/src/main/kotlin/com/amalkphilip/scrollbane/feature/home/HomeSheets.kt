@@ -1,5 +1,7 @@
 package com.amalkphilip.scrollbane.feature.home
 
+import android.content.Context
+import android.os.PowerManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,19 +13,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Edit
@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,16 +51,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.amalkphilip.scrollbane.core.designsystem.component.PrimaryButton3D
 import com.amalkphilip.scrollbane.core.designsystem.component.ScrollbaneBottomSheet
 import com.amalkphilip.scrollbane.core.designsystem.component.SegmentedToggle
+import com.amalkphilip.scrollbane.core.designsystem.component.SelectAppsBottomSheet
+import com.amalkphilip.scrollbane.core.designsystem.component.SelectableAppOption
 import com.amalkphilip.scrollbane.core.designsystem.component.Stepper
 import com.amalkphilip.scrollbane.core.designsystem.component.XpPill
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneRadii
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
 import com.amalkphilip.scrollbane.core.domain.gamification.XpCalculator
+import com.amalkphilip.scrollbane.core.domain.model.AppIntention
 import com.amalkphilip.scrollbane.core.domain.model.BlockMode
 import com.amalkphilip.scrollbane.core.domain.model.InstalledApp
 import kotlinx.coroutines.delay
@@ -68,7 +74,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun BlockModeSheet(
     currentMode: BlockMode,
-    blockedCount: Int,
+    appCount: Int,
     onSelectMode: (BlockMode) -> Unit,
     onOpenAppPicker: () -> Unit,
     onDismiss: () -> Unit,
@@ -81,7 +87,7 @@ fun BlockModeSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 12.dp)
                     .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text(
                 text = "Block Mode",
@@ -108,20 +114,20 @@ fun BlockModeSheet(
                 Text(
                     text =
                         if (currentMode == BlockMode.ALL_APPS) {
-                            "Allowed Exceptions ($blockedCount)"
+                            "Allowed Apps ($appCount)"
                         } else {
-                            "Blocked Apps ($blockedCount)"
+                            "Blocked Apps ($appCount)"
                         },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
                     color = colors.textPrimary,
                 )
                 Icon(
                     imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = null,
+                    contentDescription = "Open app list",
                     tint = colors.textSecondary,
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
         }
     }
 }
@@ -147,7 +153,7 @@ fun DurationSheet(
                     .padding(horizontal = 24.dp, vertical = 12.dp)
                     .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text(
                 text = "Duration",
@@ -177,7 +183,7 @@ fun DurationSheet(
                             Modifier
                                 .clip(CircleShape)
                                 .background(colors.primary)
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                                .padding(horizontal = 11.dp, vertical = 5.dp),
                     ) {
                         Text(
                             text = "PRO",
@@ -187,13 +193,18 @@ fun DurationSheet(
                     }
                     Text(
                         text = "Beast Mode",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                         color = colors.textPrimary,
                     )
                 }
                 Switch(
                     checked = beastMode,
                     onCheckedChange = { beastMode = it },
+                    colors =
+                        SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = colors.primary,
+                        ),
                 )
             }
 
@@ -212,11 +223,14 @@ fun AddIntentionSheet(
     installedApps: List<InstalledApp>,
     onSave: (String, String, Int, Int) -> Unit,
     onDismiss: () -> Unit,
+    editingIntention: AppIntention? = null,
+    onDelete: ((String) -> Unit)? = null,
 ) {
     val colors = ScrollbaneTheme.colors
-    var selectedApp by remember { mutableStateOf<InstalledApp?>(null) }
-    var maxOpens by remember { mutableIntStateOf(10) }
-    var minutesPerOpen by remember { mutableIntStateOf(5) }
+    var selectedPkg by remember(editingIntention) { mutableStateOf(editingIntention?.packageName) }
+    var selectedLabel by remember(editingIntention) { mutableStateOf(editingIntention?.appLabel) }
+    var maxOpens by remember(editingIntention) { mutableIntStateOf(editingIntention?.maxOpensPerDay ?: 10) }
+    var minutesPerOpen by remember(editingIntention) { mutableIntStateOf(editingIntention?.minutesPerOpen ?: 5) }
     var showAppChooser by remember { mutableStateOf(false) }
 
     ScrollbaneBottomSheet(onDismissRequest = onDismiss) {
@@ -239,27 +253,11 @@ fun AddIntentionSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("I’ll open", style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary)
-                Row(
-                    modifier =
-                        Modifier
-                            .clip(CircleShape)
-                            .background(colors.primaryContainer)
-                            .clickable { showAppChooser = true }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = selectedApp?.label ?: "Choose App",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.primary,
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = colors.primary,
-                    )
-                }
+                Text("I'll open", style = MaterialTheme.typography.bodyLarge, color = colors.textSecondary)
+                IntentionAppChip(
+                    label = selectedLabel ?: "Choose App",
+                    onClick = { showAppChooser = true },
+                )
             }
 
             FlowRow(
@@ -297,43 +295,172 @@ fun AddIntentionSheet(
             }
 
             PrimaryButton3D(
-                text = "Set App Intention",
-                enabled = selectedApp != null,
+                text = if (editingIntention != null) "Save Changes" else "Set App Intention",
+                enabled = selectedPkg != null,
                 onClick = {
-                    val app = selectedApp ?: return@PrimaryButton3D
-                    onSave(app.packageName, app.label, maxOpens, minutesPerOpen)
+                    val pkg = selectedPkg ?: return@PrimaryButton3D
+                    val label = selectedLabel ?: pkg
+                    onSave(pkg, label, maxOpens, minutesPerOpen)
                 },
             )
-            Spacer(modifier = Modifier.height(6.dp))
+
+            if (editingIntention != null && onDelete != null) {
+                TextButton(
+                    onClick = { onDelete(editingIntention.packageName) },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Text(
+                        text = "Delete Intention",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                        color = colors.danger,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 
     if (showAppChooser) {
-        AlertDialog(
-            onDismissRequest = { showAppChooser = false },
-            title = { Text("Choose App") },
-            text = {
-                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                    items(installedApps, key = { it.packageName }) { app ->
+        val options = remember(installedApps) { installedApps.map { SelectableAppOption(it.packageName, it.label) } }
+        SelectAppsBottomSheet(
+            apps = options,
+            selectedPackages = setOfNotNull(selectedPkg),
+            singleSelection = true,
+            onTogglePackage = { pkg ->
+                selectedPkg = pkg
+                selectedLabel = installedApps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+            },
+            onDone = { showAppChooser = false },
+            onDismiss = { showAppChooser = false },
+        )
+    }
+}
+
+@Composable
+private fun IntentionAppChip(
+    label: String,
+    onClick: () -> Unit,
+) {
+    val colors = ScrollbaneTheme.colors
+    Row(
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .background(colors.primaryContainer)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.primary,
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowDown,
+            contentDescription = null,
+            tint = colors.primary,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BackgroundAccessSheet(
+    onOpenOemGuide: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = ScrollbaneTheme.colors
+    val context = LocalContext.current
+    val isExempt =
+        remember(context) {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+            pm.isIgnoringBatteryOptimizations(context.packageName)
+        }
+
+    ScrollbaneBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                    .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (isExempt) colors.success.copy(alpha = 0.16f) else colors.primaryContainer,
+                            ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (isExempt) Icons.Rounded.CheckCircle else Icons.Rounded.BatteryChargingFull,
+                        contentDescription = null,
+                        tint = if (isExempt) colors.success else colors.primary,
+                    )
+                }
+                Text(
+                    text = if (isExempt) "Background access is on" else "Enable background access",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary,
+                )
+            }
+
+            Text(
+                text =
+                    if (isExempt) {
+                        "Scrollbane is exempt from Android battery optimization, " +
+                            "so Android lets it run reliably in the background."
+                    } else {
+                        "Exempt Scrollbane from battery restrictions so blocking " +
+                            "stays active even when the app is closed."
+                    },
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.textSecondary,
+            )
+
+            Text(
+                text = "Need per-manufacturer steps (Samsung, Xiaomi, OnePlus, Vivo)? Open the OEM guide below.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            if (!isExempt) {
+                PrimaryButton3D(
+                    text = "Open Background Guide",
+                    onClick = onOpenOemGuide,
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    TextButton(onClick = onOpenOemGuide) {
+                        Text("OEM Troubleshooting", color = colors.textSecondary)
+                    }
+                    TextButton(onClick = onDismiss) {
                         Text(
-                            text = app.label,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selectedApp = app
-                                        showAppChooser = false
-                                    }
-                                    .padding(vertical = 12.dp, horizontal = 8.dp),
+                            text = "Done",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.primary,
                         )
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAppChooser = false }) { Text("Close") }
-            },
-        )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
     }
 }
 
@@ -363,22 +490,22 @@ fun EndSessionFrictionSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                text = "End Focus Session?",
+                text = "Give Up Session?",
                 style = MaterialTheme.typography.headlineMedium,
                 color = colors.textPrimary,
             )
             Text(
                 text =
-                    "Ending early forfeits all XP for this session. " +
+                    "Giving up early forfeits all XP for this session. " +
                         "Wait $secondsLeft seconds if you still want to end.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.textSecondary,
             )
             PrimaryButton3D(
-                text = if (secondsLeft > 0) "Wait (${secondsLeft}s)" else "End & Forfeit XP",
+                text = if (secondsLeft > 0) "Wait (${secondsLeft}s)" else "Give Up & Forfeit XP",
                 enabled = secondsLeft == 0,
-                containerColor = colors.danger,
-                edgeColor = colors.danger.copy(alpha = 0.75f),
+                containerColor = Color(0xFFEB4D3D),
+                edgeColor = Color(0xFFF6C2BD),
                 onClick = onConfirmEnd,
             )
             OutlinedButton(
@@ -410,12 +537,12 @@ fun ProfileSheet(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var draftUsername by remember(username) { mutableStateOf(username) }
 
-    ScrollbaneBottomSheet(onDismissRequest = onDismiss) {
+    ScrollbaneBottomSheet(onDismissRequest = onDismiss, showDragHandle = false) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                    .padding(horizontal = 24.dp, vertical = 22.dp)
                     .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -423,7 +550,7 @@ fun ProfileSheet(
                 Box(
                     modifier =
                         Modifier
-                            .size(56.dp)
+                            .size(60.dp)
                             .clip(CircleShape)
                             .background(colors.primary),
                     contentAlignment = Alignment.Center,
@@ -434,7 +561,7 @@ fun ProfileSheet(
                         color = Color.White,
                     )
                 }
-                Spacer(modifier = Modifier.width(14.dp))
+                Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     text = if (username.startsWith("@")) username else "@$username",
                     style = MaterialTheme.typography.headlineMedium,
@@ -448,7 +575,7 @@ fun ProfileSheet(
 
             Text(
                 text = "Support",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                 color = colors.textSecondary,
             )
             Column(
@@ -467,15 +594,16 @@ fun ProfileSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Rounded.BatteryChargingFull, contentDescription = null, tint = colors.textPrimary)
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(14.dp))
                     Text(
                         text = "Background Settings",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal),
+                        color = colors.textPrimary,
                         modifier = Modifier.weight(1f),
                     )
                     Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.textSecondary)
                 }
-                HorizontalDivider(color = colors.border)
+                HorizontalDivider(color = colors.border.copy(alpha = 0.6f))
                 Row(
                     modifier =
                         Modifier
@@ -485,8 +613,13 @@ fun ProfileSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null, tint = colors.textPrimary)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text("Get Help", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Text(
+                        text = "Get Help",
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal),
+                        color = colors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
                     Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = colors.textSecondary)
                 }
             }
@@ -497,7 +630,6 @@ fun ProfileSheet(
                 onSignOut = onSignOut,
                 onRequestDelete = { showDeleteConfirm = true },
             )
-            Spacer(modifier = Modifier.height(6.dp))
         }
     }
 
@@ -529,7 +661,7 @@ private fun ProfileAccountSection(
     val colors = ScrollbaneTheme.colors
     Text(
         text = "Account",
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
         color = colors.textSecondary,
     )
     Column(
@@ -552,15 +684,15 @@ private fun ProfileAccountSection(
                 contentDescription = null,
                 tint = if (isSignedIn) colors.danger else colors.primary,
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
             Text(
                 text = if (isSignedIn) "Sign Out" else "Sign In / Sync Account",
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal),
                 color = if (isSignedIn) colors.danger else colors.primary,
             )
         }
         if (isSignedIn) {
-            HorizontalDivider(color = colors.border)
+            HorizontalDivider(color = colors.border.copy(alpha = 0.6f))
             Row(
                 modifier =
                     Modifier
@@ -570,8 +702,12 @@ private fun ProfileAccountSection(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Rounded.DeleteForever, contentDescription = null, tint = colors.danger)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text("Delete Account", style = MaterialTheme.typography.titleMedium, color = colors.danger)
+                Spacer(modifier = Modifier.width(14.dp))
+                Text(
+                    text = "Delete Account",
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal),
+                    color = colors.danger,
+                )
             }
         }
     }
