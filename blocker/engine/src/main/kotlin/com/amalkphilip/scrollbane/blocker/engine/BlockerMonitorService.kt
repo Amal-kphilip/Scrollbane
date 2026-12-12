@@ -11,8 +11,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.amalkphilip.scrollbane.core.domain.model.ActiveSession
 import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
@@ -41,19 +43,29 @@ class BlockerMonitorService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var monitorJob: Job? = null
     private var lastCheckpointElapsedMs: Long = 0L
+    private var lastPolledWallMs: Long = 0L
     private var lastForegroundPackage: String? = null
+    private var consecutiveEmptyPolls: Int = 0
+    private var lastStallCheckWallMs: Long = 0L
+    private var isScreenInteractive: Boolean = true
     private var accessibilityWarned = false
 
-    private val screenOffReceiver =
+    private val screenStateReceiver =
         object : BroadcastReceiver() {
             override fun onReceive(
                 context: Context?,
                 intent: Intent?,
             ) {
-                if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-                    scope.launch {
-                        val session = activeSessionRepository.getActiveSessionSnapshot() ?: return@launch
-                        activeSessionRepository.checkpointAccumulated(session.id, SystemClock.elapsedRealtime())
+                when (intent?.action) {
+                    Intent.ACTION_SCREEN_OFF -> {
+                        isScreenInteractive = false
+                        scope.launch {
+                            val session = activeSessionRepository.getActiveSessionSnapshot() ?: return@launch
+                            activeSessionRepository.checkpointAccumulated(session.id, SystemClock.elapsedRealtime())
+                        }
+                    }
+                    Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT -> {
+                        isScreenInteractive = true
                     }
                 }
             }
@@ -62,7 +74,15 @@ class BlockerMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
-        registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        isScreenInteractive = pm.isInteractive
+        val filter =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+        registerReceiver(screenStateReceiver, filter)
     }
 
     override fun onStartCommand(
@@ -105,18 +125,20 @@ class BlockerMonitorService : Service() {
 
                     updateNotification(formatRemaining(remaining))
 
-                    // Fallback UsageStatsManager polling when Accessibility is off
+                    // Fallback UsageStatsManager polling when Accessibility is off & screen is interactive
                     if (!isAccessibilityEnabled()) {
                         if (!accessibilityWarned) {
                             accessibilityWarned = true
                             postAccessibilityFallbackAlert()
                         }
-                        pollUsageStatsFallback(session, essentials)
+                        if (isScreenInteractive) {
+                            pollUsageStatsFallback(session, essentials)
+                        }
                     } else {
                         accessibilityWarned = false
                     }
 
-                    delay(POLL_INTERVAL_MS)
+                    delay(if (isScreenInteractive) POLL_INTERVAL_MS else SCREEN_OFF_IDLE_INTERVAL_MS)
                 }
             }
     }
@@ -127,17 +149,35 @@ class BlockerMonitorService : Service() {
     ) {
         val usm = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val events = usm.queryEvents(now - 2500L, now)
+        // 10s overlap lookback window prevents missing boundary ACTIVITY_RESUMED events
+        val beginMs =
+            if (lastPolledWallMs == 0L) {
+                (now - INITIAL_LOOKBACK_MS).coerceAtLeast(0L)
+            } else {
+                (lastPolledWallMs - OVERLAP_LOOKBACK_MS).coerceAtLeast(0L)
+            }
+        val events = usm.queryEvents(beginMs, now)
+        lastPolledWallMs = now
+
         val event = UsageEvents.Event()
+        var eventCount = 0
         var latestPkg = lastForegroundPackage
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
+            eventCount++
             if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
                 latestPkg = event.packageName
             }
         }
         lastForegroundPackage = latestPkg
+
+        if (eventCount == 0) {
+            consecutiveEmptyPolls++
+            checkUsageStatsStall(usm, now)
+        } else {
+            consecutiveEmptyPolls = 0
+        }
 
         val pkg = latestPkg ?: return
         if (BlockPolicyEvaluator.shouldBlockPackage(pkg, session, packageName, essentials)) {
@@ -146,6 +186,29 @@ class BlockerMonitorService : Service() {
                 blockedPackage = pkg,
                 beastMode = session.strict,
             )
+        }
+    }
+
+    private fun checkUsageStatsStall(
+        usm: UsageStatsManager,
+        nowWallMs: Long,
+    ) {
+        if (consecutiveEmptyPolls < STALL_EMPTY_POLL_THRESHOLD) return
+        if (nowWallMs - lastStallCheckWallMs < STALL_CHECK_COOLDOWN_MS) return
+        lastStallCheckWallMs = nowWallMs
+
+        val wideEvents = usm.queryEvents((nowWallMs - STALL_WIDE_WINDOW_MS).coerceAtLeast(0L), nowWallMs)
+        if (wideEvents.hasNextEvent()) return
+
+        val aggregate =
+            usm.queryUsageStats(
+                UsageStatsManager.INTERVAL_DAILY,
+                (nowWallMs - STALL_AGGREGATE_WINDOW_MS).coerceAtLeast(0L),
+                nowWallMs,
+            )
+        val latestAggregateUsed = aggregate?.maxOfOrNull { it.lastTimeUsed } ?: 0L
+        if (latestAggregateUsed > 0L && nowWallMs - latestAggregateUsed <= STALL_AGGREGATE_WINDOW_MS) {
+            Log.w(TAG, "UsageStats events stalled for 30m while aggregate stats remained fresh")
         }
     }
 
@@ -205,17 +268,25 @@ class BlockerMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        unregisterReceiver(screenOffReceiver)
+        unregisterReceiver(screenStateReceiver)
         scope.cancel()
         super.onDestroy()
     }
 
     companion object {
+        private const val TAG = "BlockerMonitorService"
         private const val CHANNEL_ONGOING = "scrollbane_focus"
         private const val CHANNEL_ALERTS = "scrollbane_alerts"
         private const val NOTIFICATION_ID = 1001
         private const val ALERT_NOTIFICATION_ID = 1002
         private const val POLL_INTERVAL_MS = 1_000L
+        private const val SCREEN_OFF_IDLE_INTERVAL_MS = 5_000L
+        private const val INITIAL_LOOKBACK_MS = 10_000L
+        private const val OVERLAP_LOOKBACK_MS = 10_000L
         private const val CHECKPOINT_INTERVAL_MS = 60_000L
+        private const val STALL_EMPTY_POLL_THRESHOLD = 60
+        private const val STALL_CHECK_COOLDOWN_MS = 300_000L
+        private const val STALL_WIDE_WINDOW_MS = 1_800_000L
+        private const val STALL_AGGREGATE_WINDOW_MS = 900_000L
     }
 }

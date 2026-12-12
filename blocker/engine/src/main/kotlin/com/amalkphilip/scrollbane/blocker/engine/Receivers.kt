@@ -93,3 +93,24 @@ class SessionEndWorker
             return Result.success()
         }
     }
+
+@AndroidEntryPoint
+class ExactAlarmPermissionReceiver : BroadcastReceiver() {
+    @Inject
+    lateinit var scheduleAlarmManager: ScheduleAlarmManager
+
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        if (intent.action != android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED) return
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                scheduleAlarmManager.evaluateAndReschedule()
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+}
