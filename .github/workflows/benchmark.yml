@@ -13,7 +13,7 @@ concurrency:
 jobs:
   macrobenchmark:
     name: Macrobenchmark & Baseline Profile (API 34)
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -32,7 +32,7 @@ jobs:
         with:
           api-level: 34
           target: google_apis
-          arch: x86_64
+          arch: arm64-v8a
           disable-animations: true
           script: ./gradlew :benchmark:connectedBenchmarkAndroidTest
 
