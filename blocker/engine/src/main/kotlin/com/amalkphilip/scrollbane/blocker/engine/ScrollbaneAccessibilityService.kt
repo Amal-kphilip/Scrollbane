@@ -8,6 +8,7 @@ import com.amalkphilip.scrollbane.core.domain.model.ActiveSession
 import com.amalkphilip.scrollbane.core.domain.model.AppIntention
 import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.IntentionRepository
+import com.amalkphilip.scrollbane.core.domain.repository.UserPreferencesRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -31,11 +32,14 @@ class ScrollbaneAccessibilityService : AccessibilityService() {
         fun intentionGatekeeper(): IntentionGatekeeper
 
         fun essentialPackagesResolver(): EssentialPackagesResolver
+
+        fun userPreferencesRepository(): UserPreferencesRepository
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val cachedSession = AtomicReference<ActiveSession?>(null)
     private val cachedIntentions = AtomicReference<Map<String, AppIntention>>(emptyMap())
+    private val cachedAllowlist = AtomicReference<Set<String>>(emptySet())
     private var gatekeeper: IntentionGatekeeper? = null
     private var essentials: Set<String> = emptySet()
     private var lastBlockedAtElapsedMs: Long = 0L
@@ -57,6 +61,11 @@ class ScrollbaneAccessibilityService : AccessibilityService() {
         serviceScope.launch {
             entryPoint.intentionRepository().observeIntentionsForDate(LocalDate.now().toString()).collect { list ->
                 cachedIntentions.set(list.associateBy { it.packageName })
+            }
+        }
+        serviceScope.launch {
+            entryPoint.userPreferencesRepository().preferences.collect { prefs ->
+                cachedAllowlist.set(prefs.allowedPackages)
             }
         }
     }
@@ -104,6 +113,7 @@ class ScrollbaneAccessibilityService : AccessibilityService() {
                     session = session,
                     selfPackage = applicationContext.packageName,
                     essentialPackages = essentials,
+                    userAllowlist = cachedAllowlist.get(),
                 )
             if (shouldBlock) {
                 triggerBlock(pkg, beastMode = session.strict, nowElapsed = nowElapsed)

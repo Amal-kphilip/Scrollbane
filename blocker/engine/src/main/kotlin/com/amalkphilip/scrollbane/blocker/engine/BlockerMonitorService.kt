@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.amalkphilip.scrollbane.core.domain.model.ActiveSession
 import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
+import com.amalkphilip.scrollbane.core.domain.repository.UserPreferencesRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -39,6 +41,9 @@ class BlockerMonitorService : Service() {
 
     @Inject
     lateinit var essentialPackagesResolver: EssentialPackagesResolver
+
+    @Inject
+    lateinit var userPreferencesRepository: UserPreferencesRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var monitorJob: Job? = null
@@ -143,7 +148,7 @@ class BlockerMonitorService : Service() {
             }
     }
 
-    private fun pollUsageStatsFallback(
+    private suspend fun pollUsageStatsFallback(
         session: ActiveSession,
         essentials: Set<String>,
     ) {
@@ -180,7 +185,11 @@ class BlockerMonitorService : Service() {
         }
 
         val pkg = latestPkg ?: return
-        if (BlockPolicyEvaluator.shouldBlockPackage(pkg, session, packageName, essentials)) {
+        val allowlist =
+            runCatching {
+                userPreferencesRepository.preferences.first().allowedPackages
+            }.getOrDefault(emptySet())
+        if (BlockPolicyEvaluator.shouldBlockPackage(pkg, session, packageName, essentials, allowlist)) {
             BlockerLauncher.launchBlockScreen(
                 context = applicationContext,
                 blockedPackage = pkg,
