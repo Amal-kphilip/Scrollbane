@@ -43,10 +43,11 @@ jobs:
         uses: github/codeql-action/init@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
         with:
           languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'autobuild' }}
 
       - name: Build Kotlin/Java for CodeQL
         if: matrix.language == 'java-kotlin'
-        run: ./gradlew :app:compileDebugKotlin :blocker:engine:compileDebugKotlin :core:domain:compileKotlin
+        run: ./gradlew :app:compileDebugKotlin :blocker:engine:compileDebugKotlin :core:domain:compileKotlin --no-daemon
 
       - name: Autobuild (JS/TS)
         if: matrix.language == 'javascript-typescript'

@@ -148,11 +148,12 @@ Deno.serve(async (req) => {
       const todayDate = new Date().toISOString().slice(0, 10);
       const yesterdayDate = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
       const prevStreak = stats?.streak ?? 0;
-      const newStreak = stats?.last_active_date === todayDate
-        ? prevStreak
-        : stats?.last_active_date === yesterdayDate
-        ? prevStreak + 1
-        : 1;
+      let newStreak = 1;
+      if (stats?.last_active_date === todayDate) {
+        newStreak = prevStreak;
+      } else if (stats?.last_active_date === yesterdayDate) {
+        newStreak = prevStreak + 1;
+      }
 
       await admin.from("user_stats").upsert({
         user_id: user.id,
