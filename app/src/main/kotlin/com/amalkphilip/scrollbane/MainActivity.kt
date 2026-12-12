@@ -96,7 +96,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DebugJankTracker.attach(this)
         enableEdgeToEdge()
         setContent {
             val systemDark = isSystemInDarkTheme()
@@ -114,6 +113,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        DebugJankTracker.attach(this)
     }
 }
 
