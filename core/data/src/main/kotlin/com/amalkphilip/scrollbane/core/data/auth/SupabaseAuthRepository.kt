@@ -108,6 +108,91 @@ class SupabaseAuthRepository
             return completeSessionFromJson(jsonObj, fallbackEmail = cleanEmail)
         }
 
+        override suspend fun signUpWithEmailPassword(
+            name: String,
+            email: String,
+            password: String,
+        ): AuthResult {
+            val cleanEmail = email.trim()
+            if (!cleanEmail.contains("@")) return AuthResult.Error("Enter a valid email address")
+            if (password.length < 6) return AuthResult.Error("Password must be at least 6 characters")
+            if (!apiClient.isConfigured) {
+                return AuthResult.Error("Supabase URL not configured in local build; use Offline Profile mode.")
+            }
+
+            val res =
+                runCatching {
+                    apiClient.postJson(
+                        "/auth/v1/signup",
+                        buildJsonObject {
+                            put("email", cleanEmail)
+                            put("password", password)
+                        },
+                    )
+                }.getOrElse { return AuthResult.Error(it.message ?: "Network error") }
+
+            if (!res.isSuccessful) {
+                val detail = extractAuthError(res.body)
+                return AuthResult.Error(detail ?: "Could not create account (${res.code})")
+            }
+
+            val jsonObj = apiClient.json.parseToJsonElement(res.body).jsonObject
+            val hasDirectToken = jsonObj["access_token"]?.jsonPrimitive?.content != null
+            val authRes =
+                if (hasDirectToken) {
+                    completeSessionFromJson(jsonObj, fallbackEmail = cleanEmail)
+                } else {
+                    signInWithEmailPassword(cleanEmail, password)
+                }
+
+            if (authRes is AuthResult.Success) {
+                val baseHandle =
+                    name.trim().ifBlank { cleanEmail.substringBefore('@') }
+                        .lowercase()
+                        .replace(Regex("[^a-z0-9_]"), "")
+                        .take(20)
+                if (baseHandle.length >= 3) {
+                    val tryPrimary = updateUsername(baseHandle)
+                    if (tryPrimary is AuthResult.Error) {
+                        val suffix = (100..999).random()
+                        updateUsername("${baseHandle.take(16)}$suffix")
+                    }
+                }
+            }
+            return authRes
+        }
+
+        override suspend fun signInWithEmailPassword(
+            email: String,
+            password: String,
+        ): AuthResult {
+            val cleanEmail = email.trim()
+            if (!cleanEmail.contains("@")) return AuthResult.Error("Enter a valid email address")
+            if (password.isBlank()) return AuthResult.Error("Enter your password")
+            if (!apiClient.isConfigured) {
+                return AuthResult.Error("Supabase URL not configured in local build; use Offline Profile mode.")
+            }
+
+            val res =
+                runCatching {
+                    apiClient.postJson(
+                        "/auth/v1/token?grant_type=password",
+                        buildJsonObject {
+                            put("email", cleanEmail)
+                            put("password", password)
+                        },
+                    )
+                }.getOrElse { return AuthResult.Error(it.message ?: "Network error") }
+
+            if (!res.isSuccessful) {
+                val detail = extractAuthError(res.body)
+                return AuthResult.Error(detail ?: "Invalid email or password")
+            }
+
+            val jsonObj = apiClient.json.parseToJsonElement(res.body).jsonObject
+            return completeSessionFromJson(jsonObj, fallbackEmail = cleanEmail)
+        }
+
         override suspend fun handleAuthRedirect(uriString: String): AuthResult {
             if (!apiClient.isConfigured) return AuthResult.Error("Supabase URL not configured")
             val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return AuthResult.Error("Invalid auth link")

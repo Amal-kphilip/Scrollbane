@@ -15,6 +15,7 @@ data class UserPreferences(
     val onboardingCompleted: Boolean = false,
     val blockMode: BlockMode = BlockMode.SPECIFIC_APPS,
     val blockedPackages: Set<String> = emptySet(),
+    val allowedPackages: Set<String> = emptySet(),
     val defaultDurationMinutes: Int = 60,
     val beastModeEnabled: Boolean = false,
     val dailyGoalMinutes: Int = 120,

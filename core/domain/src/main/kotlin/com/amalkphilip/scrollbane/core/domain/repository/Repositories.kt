@@ -18,6 +18,8 @@ interface UserPreferencesRepository {
 
     suspend fun setBlockedPackages(packages: Set<String>)
 
+    suspend fun setAllowedPackages(packages: Set<String>) {}
+
     suspend fun setDefaultDurationMinutes(minutes: Int)
 
     suspend fun setBeastModeEnabled(enabled: Boolean)

@@ -30,6 +30,7 @@ class DataStoreUserPreferencesRepository
             val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
             val BLOCK_MODE = stringPreferencesKey("block_mode")
             val BLOCKED_PACKAGES = stringSetPreferencesKey("blocked_packages")
+            val ALLOWED_PACKAGES = stringSetPreferencesKey("allowed_packages")
             val DEFAULT_DURATION_MINUTES = intPreferencesKey("default_duration_minutes")
             val BEAST_MODE_ENABLED = booleanPreferencesKey("beast_mode_enabled")
             val DAILY_GOAL_MINUTES = intPreferencesKey("daily_goal_minutes")
@@ -43,6 +44,7 @@ class DataStoreUserPreferencesRepository
                     onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
                     blockMode = mode,
                     blockedPackages = prefs[Keys.BLOCKED_PACKAGES] ?: emptySet(),
+                    allowedPackages = prefs[Keys.ALLOWED_PACKAGES] ?: emptySet(),
                     defaultDurationMinutes = prefs[Keys.DEFAULT_DURATION_MINUTES] ?: 60,
                     beastModeEnabled = prefs[Keys.BEAST_MODE_ENABLED] ?: false,
                     dailyGoalMinutes = prefs[Keys.DAILY_GOAL_MINUTES] ?: 120,
@@ -59,6 +61,10 @@ class DataStoreUserPreferencesRepository
 
         override suspend fun setBlockedPackages(packages: Set<String>) {
             context.userPrefsDataStore.edit { it[Keys.BLOCKED_PACKAGES] = packages }
+        }
+
+        override suspend fun setAllowedPackages(packages: Set<String>) {
+            context.userPrefsDataStore.edit { it[Keys.ALLOWED_PACKAGES] = packages }
         }
 
         override suspend fun setDefaultDurationMinutes(minutes: Int) {
