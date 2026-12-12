@@ -168,9 +168,20 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
+          profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           disable-animations: true
           script: ./gradlew :blocker:engine:connectedDebugAndroidTest :app:connectedDebugAndroidTest
+
+      - name: Upload instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: android-test-reports
+          retention-days: 7
+          path: |
+            blocker/engine/build/reports/androidTests/connected/
+            app/build/reports/androidTests/connected/
 
   backend:
     name: Supabase Edge Functions & RLS Tests
