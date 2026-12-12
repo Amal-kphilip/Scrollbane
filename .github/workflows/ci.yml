@@ -191,5 +191,5 @@ jobs:
 
       - name: Start local Supabase and run pgTAP RLS tests
         run: |
-          supabase start
+          supabase start -x realtime,storage,imgproxy,edge-runtime,logflare,vector,supavisor
           supabase test db
