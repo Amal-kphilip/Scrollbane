@@ -181,7 +181,10 @@ private fun CatalogHeader(
                 ) {
                     StreakPill(streakDays = streakCount)
                     XpPill(xp = xpCount)
-                    IconButton(onClick = onToggleTheme) {
+                    IconButton(
+                        onClick = onToggleTheme,
+                        modifier = Modifier.size(48.dp),
+                    ) {
                         Icon(
                             imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                             contentDescription = "Toggle theme",
