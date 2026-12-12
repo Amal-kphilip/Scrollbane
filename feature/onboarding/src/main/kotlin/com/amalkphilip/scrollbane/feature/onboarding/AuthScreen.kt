@@ -34,6 +34,12 @@ fun AuthRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = ScrollbaneTheme.colors
 
+    androidx.compose.runtime.LaunchedEffect(state.isAuthenticatedComplete) {
+        if (state.isAuthenticatedComplete) {
+            onAuthenticated()
+        }
+    }
+
     Column(
         modifier =
             modifier
@@ -95,10 +101,18 @@ fun AuthRoute(
                     )
                     if (state.otpSent) {
                         Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text =
+                                "Check your inbox — tap the sign-in link on this phone, " +
+                                    "or enter the verification code if shown:",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                         OutlinedTextField(
                             value = state.otpCode,
                             onValueChange = viewModel::onOtpChange,
-                            label = { Text("6-digit verification code") },
+                            label = { Text("Verification code") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )

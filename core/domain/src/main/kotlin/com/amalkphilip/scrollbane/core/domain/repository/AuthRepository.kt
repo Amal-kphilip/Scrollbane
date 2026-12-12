@@ -14,6 +14,8 @@ interface AuthRepository {
         code: String,
     ): AuthResult
 
+    suspend fun handleAuthRedirect(uriString: String): AuthResult = AuthResult.Error("Redirect handling unsupported")
+
     suspend fun signInOfflineDemo(username: String): AuthResult
 
     suspend fun updateUsername(username: String): AuthResult

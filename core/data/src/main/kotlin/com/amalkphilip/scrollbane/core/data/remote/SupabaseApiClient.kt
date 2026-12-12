@@ -30,6 +30,7 @@ class SupabaseApiClient
             path: String,
             payload: JsonObject,
             bearerToken: String? = null,
+            extraHeaders: Map<String, String> = emptyMap(),
         ): HttpResponse =
             withContext(Dispatchers.IO) {
                 val baseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
@@ -44,6 +45,9 @@ class SupabaseApiClient
                         setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
                         if (!bearerToken.isNullOrBlank()) {
                             setRequestProperty("Authorization", "Bearer $bearerToken")
+                        }
+                        extraHeaders.forEach { (key, value) ->
+                            setRequestProperty(key, value)
                         }
                     }
                 conn.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }

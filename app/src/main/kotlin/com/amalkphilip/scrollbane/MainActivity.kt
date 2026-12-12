@@ -1,5 +1,6 @@
 package com.amalkphilip.scrollbane
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -34,7 +36,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
 import com.amalkphilip.scrollbane.core.domain.model.AppPermission
+import com.amalkphilip.scrollbane.core.domain.model.AuthState
 import com.amalkphilip.scrollbane.core.domain.model.InstalledApp
+import com.amalkphilip.scrollbane.core.domain.repository.AuthRepository
 import com.amalkphilip.scrollbane.core.domain.repository.InstalledAppRepository
 import com.amalkphilip.scrollbane.core.domain.repository.PermissionRepository
 import com.amalkphilip.scrollbane.core.domain.repository.UserPreferencesRepository
@@ -94,19 +98,25 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var permissionRepository: PermissionRepository
 
+    @Inject
+    lateinit var authRepository: AuthRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleAuthDeepLink(intent)
         enableEdgeToEdge()
         setContent {
             val systemDark = isSystemInDarkTheme()
             val onboardingDone by remember {
                 userPreferencesRepository.preferences.map { it.onboardingCompleted }
             }.collectAsStateWithLifecycle(initialValue = null)
+            val authState by authRepository.authState.collectAsStateWithLifecycle(initialValue = AuthState.SignedOut)
 
             ScrollbaneTheme(darkTheme = systemDark) {
                 val done = onboardingDone ?: return@ScrollbaneTheme
                 ScrollbaneRootNav(
                     onboardingDone = done,
+                    authState = authState,
                     userPreferencesRepository = userPreferencesRepository,
                     installedAppRepository = installedAppRepository,
                     permissionRepository = permissionRepository,
@@ -115,11 +125,64 @@ class MainActivity : ComponentActivity() {
         }
         DebugJankTracker.attach(this)
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAuthDeepLink(intent)
+    }
+
+    private fun handleAuthDeepLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme == "scrollbane" && data.host == "auth-callback") {
+            val rawUri = data.toString()
+            lifecycleScope.launch {
+                authRepository.handleAuthRedirect(rawUri)
+            }
+        }
+    }
+}
+
+private fun needsHandlePrompt(
+    onboardingDone: Boolean,
+    authState: AuthState,
+): Boolean {
+    if (!onboardingDone) return false
+    return authState is AuthState.SignedIn && authState.user.username.isNullOrBlank()
+}
+
+@Composable
+private fun ScrollbaneBottomBar(
+    tabs: List<TopTab>,
+    currentDest: androidx.navigation.NavDestination?,
+    onSelectTab: (TopTab) -> Unit,
+) {
+    val colors = ScrollbaneTheme.colors
+    NavigationBar(containerColor = colors.card) {
+        tabs.forEach { tab ->
+            val selected = currentDest?.hasRoute(tab.route::class) == true
+            NavigationBarItem(
+                selected = selected,
+                onClick = { onSelectTab(tab) },
+                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                label = { Text(tab.label) },
+                colors =
+                    NavigationBarItemDefaults.colors(
+                        selectedIconColor = colors.primary,
+                        selectedTextColor = colors.primary,
+                        unselectedIconColor = colors.textSecondary,
+                        unselectedTextColor = colors.textSecondary,
+                        indicatorColor = colors.primaryContainer,
+                    ),
+            )
+        }
+    }
 }
 
 @Composable
 private fun ScrollbaneRootNav(
     onboardingDone: Boolean,
+    authState: AuthState,
     userPreferencesRepository: UserPreferencesRepository,
     installedAppRepository: InstalledAppRepository,
     permissionRepository: PermissionRepository,
@@ -128,7 +191,14 @@ private fun ScrollbaneRootNav(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDest = backStackEntry?.destination
-    val scope = rememberCoroutineScope()
+
+    androidx.compose.runtime.LaunchedEffect(authState, onboardingDone) {
+        if (needsHandlePrompt(onboardingDone, authState) && currentDest?.hasRoute<AuthNavRoute>() != true) {
+            navController.navigate(AuthNavRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
 
     val tabs =
         remember {
@@ -146,33 +216,19 @@ private fun ScrollbaneRootNav(
         containerColor = colors.surface,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(containerColor = colors.card) {
-                    tabs.forEach { tab ->
-                        val selected = currentDest?.hasRoute(tab.route::class) == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
-                            colors =
-                                NavigationBarItemDefaults.colors(
-                                    selectedIconColor = colors.primary,
-                                    selectedTextColor = colors.primary,
-                                    unselectedIconColor = colors.textSecondary,
-                                    unselectedTextColor = colors.textSecondary,
-                                    indicatorColor = colors.primaryContainer,
-                                ),
-                        )
-                    }
-                }
+                ScrollbaneBottomBar(
+                    tabs = tabs,
+                    currentDest = currentDest,
+                    onSelectTab = { tab ->
+                        navController.navigate(tab.route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
             }
         },
     ) { innerPadding ->
