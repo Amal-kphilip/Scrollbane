@@ -6,12 +6,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -25,7 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -84,7 +92,8 @@ data object AuthNavRoute
 private data class TopTab(
     val route: Any,
     val label: String,
-    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
 )
 
 @AndroidEntryPoint
@@ -158,23 +167,34 @@ private fun ScrollbaneBottomBar(
     onSelectTab: (TopTab) -> Unit,
 ) {
     val colors = ScrollbaneTheme.colors
-    NavigationBar(containerColor = colors.card) {
-        tabs.forEach { tab ->
-            val selected = currentDest?.hasRoute(tab.route::class) == true
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onSelectTab(tab) },
-                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                label = { Text(tab.label) },
-                colors =
-                    NavigationBarItemDefaults.colors(
-                        selectedIconColor = colors.primary,
-                        selectedTextColor = colors.primary,
-                        unselectedIconColor = colors.textSecondary,
-                        unselectedTextColor = colors.textSecondary,
-                        indicatorColor = colors.primaryContainer,
-                    ),
-            )
+    Column {
+        HorizontalDivider(thickness = 1.dp, color = colors.border.copy(alpha = 0.65f))
+        NavigationBar(
+            containerColor = colors.card,
+            tonalElevation = 0.dp,
+        ) {
+            tabs.forEach { tab ->
+                val selected = currentDest?.hasRoute(tab.route::class) == true
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { onSelectTab(tab) },
+                    icon = {
+                        Icon(
+                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                            contentDescription = tab.label,
+                        )
+                    },
+                    label = { Text(tab.label) },
+                    colors =
+                        NavigationBarItemDefaults.colors(
+                            selectedIconColor = colors.primary,
+                            selectedTextColor = colors.primary,
+                            unselectedIconColor = colors.textSecondary,
+                            unselectedTextColor = colors.textSecondary,
+                            indicatorColor = Color.Transparent,
+                        ),
+                )
+            }
         }
     }
 }
@@ -203,10 +223,10 @@ private fun ScrollbaneRootNav(
     val tabs =
         remember {
             listOf(
-                TopTab(HomeNavRoute, "Home", Icons.Rounded.Home),
-                TopTab(SchedulesNavRoute, "Schedules", Icons.Rounded.CalendarMonth),
-                TopTab(LeaderboardNavRoute, "Leaderboard", Icons.Rounded.EmojiEvents),
-                TopTab(ScreenTimeNavRoute, "Screen Time", Icons.Rounded.HourglassBottom),
+                TopTab(HomeNavRoute, "Home", Icons.Rounded.Home, Icons.Outlined.Home),
+                TopTab(SchedulesNavRoute, "Schedules", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth),
+                TopTab(LeaderboardNavRoute, "Leaderboard", Icons.Rounded.EmojiEvents, Icons.Outlined.EmojiEvents),
+                TopTab(ScreenTimeNavRoute, "Screen Time", Icons.Rounded.HourglassBottom, Icons.Outlined.HourglassEmpty),
             )
         }
 
