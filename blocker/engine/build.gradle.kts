@@ -30,6 +30,11 @@ kover {
                 )
             }
         }
+        verify {
+            rule {
+                minBound(70)
+            }
+        }
     }
 }
 

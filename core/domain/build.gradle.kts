@@ -7,6 +7,16 @@ kotlin {
     jvmToolchain(21)
 }
 
+kover {
+    reports {
+        verify {
+            rule {
+                minBound(70)
+            }
+        }
+    }
+}
+
 dependencies {
     implementation(libs.kotlinx.coroutines.core)
 
