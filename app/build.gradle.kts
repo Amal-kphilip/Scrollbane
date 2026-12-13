@@ -94,7 +94,6 @@ dependencies {
     ksp(libs.hilt.compiler)
     ksp(libs.hilt.work.compiler)
 
-    debugImplementation(libs.leakcanary.android)
     debugImplementation(libs.androidx.jankstats)
     baselineProfile(project(":baselineprofile"))
 

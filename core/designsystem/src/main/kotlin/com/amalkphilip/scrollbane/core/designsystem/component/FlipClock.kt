@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -49,6 +51,7 @@ fun FlipClock(
     val hText = hours.toString().padStart(2, '0')
     val mText = minutes.toString().padStart(2, '0')
     val sText = seconds.toString().padStart(2, '0')
+    val isZero = safeSeconds == 0L
 
     Row(
         modifier =
@@ -56,13 +59,13 @@ fun FlipClock(
                 contentDescription = "$hours hours $minutes minutes $seconds seconds"
             },
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
-        FlipUnit(value = hText, label = "Hours")
-        ClockColon(modifier = Modifier.padding(top = 24.dp))
-        FlipUnit(value = mText, label = "Minutes")
-        ClockColon(modifier = Modifier.padding(top = 24.dp))
-        FlipUnit(value = sText, label = "Seconds")
+        FlipUnit(value = hText, label = "Hours", isMuted = isZero)
+        ClockColon(modifier = Modifier.padding(top = 26.dp))
+        FlipUnit(value = mText, label = "Minutes", isMuted = isZero)
+        ClockColon(modifier = Modifier.padding(top = 26.dp))
+        FlipUnit(value = sText, label = "Seconds", isMuted = isZero)
     }
 }
 
@@ -70,26 +73,54 @@ fun FlipClock(
 private fun FlipUnit(
     value: String,
     label: String,
+    isMuted: Boolean,
 ) {
     val colors = ScrollbaneTheme.colors
+    val topFlapBg = if (colors.isDark) colors.innerCard else colors.innerCard.copy(alpha = 0.55f)
+    val bottomFlapBg = colors.card
+    val digitColor =
+        if (isMuted) {
+            colors.textSecondary.copy(alpha = 0.65f)
+        } else {
+            colors.textPrimary
+        }
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             modifier =
                 Modifier
                     .width(84.dp)
-                    .height(78.dp)
+                    .height(80.dp)
                     .shadow(
-                        elevation = 2.dp,
+                        elevation = 4.dp,
                         shape = RoundedCornerShape(ScrollbaneRadii.FlipDigit),
                         ambientColor = colors.textPrimary.copy(alpha = 0.08f),
+                        spotColor = colors.textPrimary.copy(alpha = 0.10f),
                     )
                     .clip(RoundedCornerShape(ScrollbaneRadii.FlipDigit))
-                    .background(colors.innerCard),
+                    .background(bottomFlapBg),
             contentAlignment = Alignment.Center,
         ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(0.5f)
+                            .background(topFlapBg),
+                )
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .background(bottomFlapBg),
+                )
+            }
+
             AnimatedContent(
                 targetState = value,
                 transitionSpec = {
@@ -103,8 +134,8 @@ private fun FlipUnit(
                     text = target,
                     fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 42.sp,
-                    color = colors.textPrimary,
+                    fontSize = 46.sp,
+                    color = digitColor,
                     style =
                         MaterialTheme.typography.displayLarge.copy(
                             fontFeatureSettings = "tnum",
@@ -118,7 +149,7 @@ private fun FlipUnit(
                         .fillMaxWidth()
                         .align(Alignment.Center),
                 thickness = 1.dp,
-                color = colors.border.copy(alpha = 0.7f),
+                color = colors.border.copy(alpha = 0.85f),
             )
         }
 
@@ -135,22 +166,22 @@ private fun ClockColon(modifier: Modifier = Modifier) {
     val colors = ScrollbaneTheme.colors
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier =
                 Modifier
-                    .size(6.dp)
+                    .size(7.dp)
                     .clip(CircleShape)
-                    .background(colors.textSecondary.copy(alpha = 0.45f)),
+                    .background(colors.textSecondary.copy(alpha = 0.42f)),
         )
         Box(
             modifier =
                 Modifier
-                    .size(6.dp)
+                    .size(7.dp)
                     .clip(CircleShape)
-                    .background(colors.textSecondary.copy(alpha = 0.45f)),
+                    .background(colors.textSecondary.copy(alpha = 0.42f)),
         )
     }
 }

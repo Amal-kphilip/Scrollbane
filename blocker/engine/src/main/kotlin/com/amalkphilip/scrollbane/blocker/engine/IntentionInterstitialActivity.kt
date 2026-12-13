@@ -15,14 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,13 +28,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.amalkphilip.scrollbane.core.designsystem.component.GradientHeader
 import com.amalkphilip.scrollbane.core.designsystem.component.PrimaryButton3D
-import com.amalkphilip.scrollbane.core.designsystem.component.ScrollbaneCard
+import com.amalkphilip.scrollbane.core.designsystem.component.Scrollbane3DBadge
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
 import com.amalkphilip.scrollbane.core.domain.model.AppIntention
 import com.amalkphilip.scrollbane.core.domain.repository.IntentionRepository
@@ -107,94 +103,83 @@ private fun IntentionInterstitialContent(
     onOpen: (AppIntention) -> Unit,
     onGoHome: () -> Unit,
 ) {
-    val colors = ScrollbaneTheme.colors
-    Column(
+    val label = intention?.appLabel ?: pkg.substringAfterLast('.')
+    val exhausted = intention?.isExhausted == true
+    val canOpen = intention != null && !exhausted
+
+    Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(colors.surface)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF0E298C), Color(0xFF040D36)),
+                    ),
+                )
+                .statusBarsPadding()
                 .navigationBarsPadding(),
+        contentAlignment = Alignment.Center,
     ) {
-        GradientHeader(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.22f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Timer,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(36.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.height(18.dp))
-                ScrollbaneCard {
-                    val label = intention?.appLabel ?: pkg
-                    val exhausted = intention?.isExhausted == true
-                    Text(
-                        text = if (exhausted) "$label limit reached" else "Open $label?",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    val subtitle =
-                        when {
-                            intention == null -> "Checking your daily intention..."
-                            exhausted ->
-                                "You’ve used ${intention.opensToday}/${intention.maxOpensPerDay} opens today."
-                            else ->
-                                "${intention.remainingOpens}/${intention.maxOpensPerDay} left today • " +
-                                    "${intention.minutesPerOpen} min per open"
-                        }
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (exhausted) colors.danger else colors.textSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(horizontal = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            val canOpen = intention != null && !intention.isExhausted
-            PrimaryButton3D(
-                text = if (canOpen) "Open (${intention!!.minutesPerOpen} min)" else "Go Home",
-                onClick = {
-                    if (canOpen && intention != null) {
-                        onOpen(intention)
-                    } else {
-                        onGoHome()
-                    }
-                },
+            Scrollbane3DBadge(darkSlateStyle = true, size = 116.dp)
+            Spacer(modifier = Modifier.height(28.dp))
+
+            Text(
+                text = if (exhausted) "$label Limit Reached" else "Open $label?",
+                style = MaterialTheme.typography.displayMedium,
+                color = Color.White,
+                textAlign = TextAlign.Center,
             )
-            if (canOpen) {
-                OutlinedButton(
-                    onClick = onGoHome,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Cancel")
+            Spacer(modifier = Modifier.height(14.dp))
+
+            val limitLine =
+                if (intention != null) {
+                    "Don't open this app more than ${intention.maxOpensPerDay} times today"
+                } else {
+                    "Checking your daily intention..."
+                }
+            Text(
+                text = limitLine,
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color.White.copy(alpha = 0.88f),
+                textAlign = TextAlign.Center,
+            )
+
+            if (intention != null) {
+                Spacer(modifier = Modifier.height(18.dp))
+                Text(
+                    text = "${intention.opensToday}/${intention.maxOpensPerDay} Opens Today",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
+                    color = if (exhausted) Color(0xFFFF8A80) else Color.White.copy(alpha = 0.90f),
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(30.dp))
+
+            PrimaryButton3D(
+                text = "Nevermind",
+                containerColor = Color(0xFF0A4DF5),
+                edgeColor = Color(0xFF062C9E),
+                contentColor = Color.White,
+                onClick = onGoHome,
+            )
+
+            if (canOpen && intention != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                TextButton(onClick = { onOpen(intention) }) {
+                    Text(
+                        text = "Open $label for ${intention.minutesPerOpen} min",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal),
+                        color = Color.White.copy(alpha = 0.92f),
+                    )
                 }
             }
         }

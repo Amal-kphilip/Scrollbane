@@ -1,7 +1,6 @@
 package com.amalkphilip.scrollbane.feature.leaderboard
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +10,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,8 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -38,14 +35,25 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amalkphilip.scrollbane.core.designsystem.component.EmptyState
+import com.amalkphilip.scrollbane.core.designsystem.component.LeagueTrophy3D
 import com.amalkphilip.scrollbane.core.designsystem.component.PrimaryButton3D
 import com.amalkphilip.scrollbane.core.designsystem.component.RankRow
 import com.amalkphilip.scrollbane.core.designsystem.component.SkeletonBox
 import com.amalkphilip.scrollbane.core.designsystem.component.SunburstHeader
-import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneRadii
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
 import com.amalkphilip.scrollbane.core.domain.model.LeaderboardSnapshot
 import com.amalkphilip.scrollbane.core.domain.model.LeagueTier
+
+private val PastelAvatarPalette =
+    listOf(
+        Color(0xFFF7B8A8),
+        Color(0xFFFBE0B4),
+        Color(0xFFFEF5A0),
+        Color(0xFFA8E6CF),
+        Color(0xFFA6C8FF),
+        Color(0xFFD6C2F7),
+        Color(0xFFF5B8E8),
+    )
 
 @Composable
 fun LeaderboardRoute(
@@ -76,15 +84,15 @@ private fun LeaderboardScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(colors.surface),
+                .background(Color(0xFFFFCA68)),
     ) {
-        SunburstHeader(modifier = Modifier.height(250.dp)) {
+        SunburstHeader(modifier = Modifier.height(352.dp)) {
             LeagueSummaryCard(
                 snapshot = state.snapshot,
                 modifier =
                     Modifier
                         .align(Alignment.Center)
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
             )
         }
 
@@ -94,56 +102,67 @@ private fun LeaderboardScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                     .background(colors.card),
         ) {
-            when {
-                state.isLoading -> {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        repeat(6) {
-                            SkeletonBox(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(58.dp),
-                            )
-                        }
-                    }
-                }
-                state.snapshot.requiresSignIn -> {
-                    Column(
+            LeaderboardBody(
+                state = state,
+                onOpenAuth = onOpenAuth,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LeaderboardBody(
+    state: LeaderboardUiState,
+    onOpenAuth: () -> Unit,
+) {
+    when {
+        state.isLoading -> {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                repeat(6) {
+                    SkeletonBox(
                         modifier =
                             Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        EmptyState(
-                            icon = Icons.Rounded.EmojiEvents,
-                            title = "Join Weekly Leagues",
-                            subtitle = "Sign in to compete in 30-person cohorts and earn promotions every Monday.",
-                        )
-                        PrimaryButton3D(
-                            text = "Sign In to Compete",
-                            onClick = onOpenAuth,
-                        )
-                    }
-                }
-                state.snapshot.entries.isEmpty() -> {
-                    EmptyState(
-                        icon = Icons.Rounded.EmojiEvents,
-                        title = "Cohort Forming",
-                        subtitle = "Complete a focus session to post your first weekly XP.",
+                                .fillMaxWidth()
+                                .height(60.dp),
                     )
                 }
-                else -> {
-                    RankedCohortList(snapshot = state.snapshot)
-                }
             }
+        }
+        state.snapshot.requiresSignIn -> {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                EmptyState(
+                    icon = Icons.Rounded.EmojiEvents,
+                    title = "Join Weekly Leagues",
+                    subtitle = "Sign in to compete in 30-person cohorts and advance through leagues every week.",
+                )
+                PrimaryButton3D(
+                    text = "Sign In to Compete",
+                    onClick = onOpenAuth,
+                )
+            }
+        }
+        state.snapshot.entries.isEmpty() -> {
+            EmptyState(
+                icon = Icons.Rounded.EmojiEvents,
+                title = "Cohort Forming",
+                subtitle = "Complete a focus session to post your first weekly XP.",
+            )
+        }
+        else -> {
+            RankedCohortList(snapshot = state.snapshot)
         }
     }
 }
@@ -154,72 +173,102 @@ private fun LeagueSummaryCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = ScrollbaneTheme.colors
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(ScrollbaneRadii.Card))
-                .background(colors.card)
-                .border(2.dp, colors.sunburstStart, RoundedCornerShape(ScrollbaneRadii.Card))
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            LeagueTier.entries.forEach { tier ->
-                val isCurrent = tier == snapshot.league
-                val tint =
-                    when {
-                        !isCurrent -> colors.border
-                        tier == LeagueTier.BRONZE -> Color(0xFFCD7F32)
-                        tier == LeagueTier.SILVER -> Color(0xFF9E9E9E)
-                        tier == LeagueTier.GOLD -> Color(0xFFFFB300)
-                        tier == LeagueTier.SAPPHIRE -> Color(0xFF1E88E5)
-                        else -> Color(0xFF7C4DFF)
-                    }
-                Icon(
-                    imageVector = Icons.Rounded.EmojiEvents,
-                    contentDescription = tier.displayName,
-                    tint = tint,
-                    modifier = Modifier.size(if (isCurrent) 48.dp else 36.dp),
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = snapshot.league.displayName,
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            color = colors.sunburstStart,
+    val cardShape =
+        RoundedCornerShape(
+            topStart = 34.dp,
+            topEnd = 34.dp,
+            bottomStart = 64.dp,
+            bottomEnd = 64.dp,
         )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Top 20 advance to the next league",
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSecondary,
-        )
-        Spacer(modifier = Modifier.height(10.dp))
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        // 3D sculpted amber-orange bottom lip
         Box(
             modifier =
                 Modifier
-                    .clip(CircleShape)
-                    .background(colors.primaryContainer)
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                    .matchParentSize()
+                    .offset(y = 7.dp)
+                    .clip(cardShape)
+                    .background(Color(0xFFDF7A00)),
+        )
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(cardShape)
+                    .background(colors.card)
+                    .padding(horizontal = 18.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            LeagueTrophyRow(currentTier = snapshot.league)
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = "${snapshot.daysLeft} days left",
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = colors.primary,
+                text = snapshot.league.displayName,
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color(0xFFDF7A00),
             )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Top 20 advance to the next league",
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.textSecondary,
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Box(
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .background(Color(0xFFDCEBFF))
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = "${snapshot.daysLeft} days left",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = colors.primary,
+                )
+            }
         }
     }
 }
 
 @Composable
+private fun LeagueTrophyRow(currentTier: LeagueTier) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        LeagueTier.entries.forEach { tier ->
+            val isCurrent = tier == currentTier
+            val (cup, rim, base) = trophyColorsFor(tier = tier, unlocked = isCurrent)
+            LeagueTrophy3D(
+                cupColor = cup,
+                innerRimColor = rim,
+                pedestalColor = base,
+                isHighlighted = isCurrent,
+            )
+        }
+    }
+}
+
+private fun trophyColorsFor(
+    tier: LeagueTier,
+    unlocked: Boolean,
+): Triple<Color, Color, Color> {
+    if (!unlocked) {
+        return Triple(Color(0xFFE0E3E8), Color(0xFFC2C7D0), Color(0xFFD5D9E0))
+    }
+    return when (tier) {
+        LeagueTier.BRONZE -> Triple(Color(0xFFD97E22), Color(0xFF7A410B), Color(0xFFA7D4F5))
+        LeagueTier.SILVER -> Triple(Color(0xFFB0B7C3), Color(0xFF6E7684), Color(0xFFA7D4F5))
+        LeagueTier.GOLD -> Triple(Color(0xFFF5B400), Color(0xFF9E6B00), Color(0xFFA7D4F5))
+        LeagueTier.SAPPHIRE -> Triple(Color(0xFF2196F3), Color(0xFF0D47A1), Color(0xFFA7D4F5))
+        LeagueTier.DIAMOND -> Triple(Color(0xFF7C4DFF), Color(0xFF311B92), Color(0xFFA7D4F5))
+    }
+}
+
+@Composable
 private fun RankedCohortList(snapshot: LeaderboardSnapshot) {
-    val colors = ScrollbaneTheme.colors
     val listState = rememberLazyListState()
     val myIndex = snapshot.entries.indexOfFirst { it.isCurrentUser }
 
@@ -231,14 +280,16 @@ private fun RankedCohortList(snapshot: LeaderboardSnapshot) {
 
     LazyColumn(
         state = listState,
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(snapshot.entries, key = { it.userId }) { entry ->
+            val fallbackPastel = PastelAvatarPalette[(entry.rank - 1).mod(PastelAvatarPalette.size)]
             val avatarColor =
                 runCatching {
-                    Color(android.graphics.Color.parseColor(entry.avatarColorHex))
-                }.getOrDefault(colors.primaryContainer)
+                    val parsed = Color(android.graphics.Color.parseColor(entry.avatarColorHex))
+                    if (entry.avatarColorHex.equals("#0A3DFF", ignoreCase = true)) fallbackPastel else parsed
+                }.getOrDefault(fallbackPastel)
 
             RankRow(
                 rank = entry.rank,
@@ -249,33 +300,47 @@ private fun RankedCohortList(snapshot: LeaderboardSnapshot) {
             )
 
             if (entry.rank == 20) {
-                ZoneDivider(label = "▲ Promotion Zone (Top 20)", color = colors.success)
-            } else if (entry.rank == 25) {
-                ZoneDivider(label = "▼ Demotion Zone", color = colors.danger)
+                ZonePillDivider(
+                    label = "▲    Promotion Zone    ▲",
+                    containerColor = Color(0xFFECF8EE),
+                    contentColor = Color(0xFF22B04B),
+                )
+            } else if (entry.rank == 25 && snapshot.league != LeagueTier.BRONZE) {
+                ZonePillDivider(
+                    label = "▼    Demotion Zone    ▼",
+                    containerColor = Color(0xFFFDEEEE),
+                    contentColor = Color(0xFFEB4D3D),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ZoneDivider(
+private fun ZonePillDivider(
     label: String,
-    color: Color,
+    containerColor: Color,
+    contentColor: Color,
 ) {
-    Row(
+    Box(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        HorizontalDivider(modifier = Modifier.weight(1f), color = color.copy(alpha = 0.4f))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = color,
-        )
-        HorizontalDivider(modifier = Modifier.weight(1f), color = color.copy(alpha = 0.4f))
+        Box(
+            modifier =
+                Modifier
+                    .clip(CircleShape)
+                    .background(containerColor)
+                    .padding(horizontal = 24.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = contentColor,
+            )
+        }
     }
 }

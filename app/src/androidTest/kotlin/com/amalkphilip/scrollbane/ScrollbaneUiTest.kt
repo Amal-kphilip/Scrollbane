@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.amalkphilip.scrollbane.core.designsystem.catalog.DesignSystemCatalogScreen
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
@@ -36,8 +37,8 @@ class ScrollbaneUiTest {
             }
         }
 
-        composeRule.onNodeWithText("Time Blocked today").assertIsDisplayed()
-        composeRule.onNodeWithText("Block Now (+15m Clock)").performClick()
+        composeRule.onNodeWithText("Time Blocked today").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Block Now (+15m Clock)").performScrollTo().performClick()
         composeRule.onAllNodesWithText("115 XP").onFirst().assertIsDisplayed()
     }
 
@@ -55,6 +56,7 @@ class ScrollbaneUiTest {
         composeRule.onNodeWithContentDescription("Toggle theme").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         composeRule
             .onNode(hasText("Block Now (+15m Clock)") and hasClickAction())
+            .performScrollTo()
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
     }

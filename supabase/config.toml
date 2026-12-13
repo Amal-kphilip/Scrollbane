@@ -14,10 +14,12 @@ major_version = 15
 [studio]
 enabled = false
 
-[inbucket]
-enabled = false
-
 [auth]
 enabled = true
-site_url = "http://localhost:3000"
+site_url = "scrollbane://auth-callback"
+additional_redirect_urls = ["scrollbane://auth-callback", "http://localhost:3000"]
 enable_signup = true
+
+[auth.email]
+enabled = true
+enable_confirmations = false

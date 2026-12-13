@@ -129,16 +129,6 @@ create index if not exists idx_league_cohorts_week_tier
 
 alter table public.league_cohorts enable row level security;
 
-create policy "league_cohorts_select_own"
-on public.league_cohorts for select
-to authenticated
-using (
-    exists (
-        select 1 from public.cohort_members cm
-        where cm.cohort_id = id and cm.user_id = (select auth.uid())
-    )
-);
-
 create table if not exists public.cohort_members (
     cohort_id uuid not null references public.league_cohorts(id) on delete cascade,
     user_id uuid not null references auth.users(id) on delete cascade,
@@ -151,6 +141,16 @@ create index if not exists idx_cohort_members_leaderboard
     on public.cohort_members (cohort_id, weekly_xp desc);
 
 alter table public.cohort_members enable row level security;
+
+create policy "league_cohorts_select_own"
+on public.league_cohorts for select
+to authenticated
+using (
+    exists (
+        select 1 from public.cohort_members cm
+        where cm.cohort_id = id and cm.user_id = (select auth.uid())
+    )
+);
 
 create policy "cohort_members_select_own_cohort"
 on public.cohort_members for select

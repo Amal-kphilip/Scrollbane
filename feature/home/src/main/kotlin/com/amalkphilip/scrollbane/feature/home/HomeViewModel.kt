@@ -136,6 +136,16 @@ class HomeViewModel
             viewModelScope.launch { userPreferencesRepository.setBlockedPackages(packages) }
         }
 
+        fun setAllowedPackages(packages: Set<String>) {
+            viewModelScope.launch { userPreferencesRepository.setAllowedPackages(packages) }
+        }
+
+        fun refreshInstalledApps() {
+            viewModelScope.launch {
+                installedAppsFlow.value = installedAppRepository.getLaunchableApps(includeSystemApps = false)
+            }
+        }
+
         fun setDurationAndBeast(
             durationMinutes: Int,
             beastMode: Boolean,
