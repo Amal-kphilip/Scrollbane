@@ -72,11 +72,11 @@ class SyncOutboxWorker
                 val req =
                     OneTimeWorkRequestBuilder<SyncOutboxWorker>()
                         .setConstraints(
-                            Constraints.Builder()
+                            Constraints
+                                .Builder()
                                 .setRequiredNetworkType(NetworkType.CONNECTED)
                                 .build(),
-                        )
-                        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                        ).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                         .build()
                 WorkManager.getInstance(context).enqueueUniqueWork(
                     WORK_NAME,

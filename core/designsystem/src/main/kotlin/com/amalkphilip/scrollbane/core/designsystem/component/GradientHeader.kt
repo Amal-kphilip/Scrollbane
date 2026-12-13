@@ -40,8 +40,7 @@ fun GradientHeader(
                                     colors.headerGradientEnd,
                                 ),
                         ),
-                )
-                .statusBarsPadding(),
+                ).statusBarsPadding(),
         content = content,
     )
 }

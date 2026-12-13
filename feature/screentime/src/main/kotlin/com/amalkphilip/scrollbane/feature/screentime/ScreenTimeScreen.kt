@@ -169,8 +169,7 @@ private fun ScreenTimeScreen(
                                     Color.Transparent,
                                 ),
                         ),
-                    )
-                    .statusBarsPadding()
+                    ).statusBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             Text(
@@ -307,7 +306,11 @@ private fun AppUsageListSection(state: ScreenTimeUiState) {
             )
         }
         else -> {
-            val maxAppMs = state.daily.apps.first().durationMs.coerceAtLeast(1L)
+            val maxAppMs =
+                state.daily.apps
+                    .first()
+                    .durationMs
+                    .coerceAtLeast(1L)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 state.daily.apps.forEach { entry ->
                     AppScreenTimeRow(

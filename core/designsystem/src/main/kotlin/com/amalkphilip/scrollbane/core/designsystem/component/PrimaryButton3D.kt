@@ -107,8 +107,7 @@ fun PrimaryButton3D(
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onClick()
                         },
-                    )
-                    .padding(horizontal = 22.dp),
+                    ).padding(horizontal = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {

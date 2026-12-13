@@ -115,8 +115,7 @@ private fun IntentionInterstitialContent(
                     Brush.radialGradient(
                         colors = listOf(Color(0xFF0E298C), Color(0xFF040D36)),
                     ),
-                )
-                .statusBarsPadding()
+                ).statusBarsPadding()
                 .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {

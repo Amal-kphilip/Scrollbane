@@ -612,8 +612,7 @@ private fun DayCircleChip(
                     } else {
                         Modifier
                     },
-                )
-                .clickable(onClick = onClick),
+                ).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (!active) {

@@ -61,8 +61,7 @@ fun StatPill(
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
-                }
-                .clip(RoundedCornerShape(ScrollbaneRadii.Pill))
+                }.clip(RoundedCornerShape(ScrollbaneRadii.Pill))
                 .background(backgroundColor)
                 .then(
                     if (onClick != null) {
@@ -70,8 +69,7 @@ fun StatPill(
                     } else {
                         Modifier
                     },
-                )
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                ).padding(horizontal = 14.dp, vertical = 8.dp)
                 .semantics { contentDescription = contentDesc },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),

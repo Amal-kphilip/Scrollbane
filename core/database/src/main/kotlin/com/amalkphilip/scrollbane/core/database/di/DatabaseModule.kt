@@ -94,11 +94,13 @@ object DatabaseModule {
     fun provideDatabase(
         @ApplicationContext context: Context,
     ): ScrollbaneDatabase =
-        Room.databaseBuilder(
-            context,
-            ScrollbaneDatabase::class.java,
-            "scrollbane.db",
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        Room
+            .databaseBuilder(
+                context,
+                ScrollbaneDatabase::class.java,
+                "scrollbane.db",
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            .build()
 
     @Provides
     fun provideSessionDao(db: ScrollbaneDatabase): SessionDao = db.sessionDao()

@@ -31,7 +31,11 @@ class SupabaseLeaderboardRepository
                 todayUtc.with(DayOfWeek.MONDAY).let {
                     if (!it.isAfter(todayUtc)) it.plusWeeks(1) else it
                 }
-            val daysLeft = ChronoUnit.DAYS.between(todayUtc, nextMonday).toInt().coerceAtLeast(1)
+            val daysLeft =
+                ChronoUnit.DAYS
+                    .between(todayUtc, nextMonday)
+                    .toInt()
+                    .coerceAtLeast(1)
 
             val token = tokenStorage.accessToken
             if (!apiClient.isConfigured || token.isNullOrBlank()) {

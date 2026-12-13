@@ -1,6 +1,9 @@
 package com.amalkphilip.scrollbane.core.domain.model
 
-enum class LeagueTier(val tier: Int, val displayName: String) {
+enum class LeagueTier(
+    val tier: Int,
+    val displayName: String,
+) {
     BRONZE(1, "Bronze League"),
     SILVER(2, "Silver League"),
     GOLD(3, "Gold League"),

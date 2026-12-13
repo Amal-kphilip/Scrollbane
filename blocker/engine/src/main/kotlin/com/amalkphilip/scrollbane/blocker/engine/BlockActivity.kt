@@ -126,8 +126,7 @@ private fun BlockScreenContent(
                     Brush.radialGradient(
                         colors = listOf(Color(0xFF0E4DF7), Color(0xFF0028B5)),
                     ),
-                )
-                .statusBarsPadding()
+                ).statusBarsPadding()
                 .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {

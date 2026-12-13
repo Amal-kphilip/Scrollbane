@@ -68,8 +68,7 @@ fun ScrollbaneCard(
                     shape = RoundedCornerShape(ScrollbaneRadii.Card),
                     ambientColor = colors.textPrimary.copy(alpha = 0.06f),
                     spotColor = colors.textPrimary.copy(alpha = 0.08f),
-                )
-                .clip(RoundedCornerShape(ScrollbaneRadii.Card))
+                ).clip(RoundedCornerShape(ScrollbaneRadii.Card))
                 .background(colors.card)
                 .padding(20.dp),
         content = content,

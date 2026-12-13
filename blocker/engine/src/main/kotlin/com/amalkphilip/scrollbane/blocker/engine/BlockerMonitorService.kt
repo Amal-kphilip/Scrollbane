@@ -241,7 +241,8 @@ class BlockerMonitorService : Service() {
     }
 
     private fun buildOngoingNotification(text: String): Notification =
-        NotificationCompat.Builder(this, CHANNEL_ONGOING)
+        NotificationCompat
+            .Builder(this, CHANNEL_ONGOING)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setContentTitle("Scrollbane Focus Active")
             .setContentText(text)
@@ -257,7 +258,8 @@ class BlockerMonitorService : Service() {
     private fun postAccessibilityFallbackAlert() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val alert =
-            NotificationCompat.Builder(this, CHANNEL_ALERTS)
+            NotificationCompat
+                .Builder(this, CHANNEL_ALERTS)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
                 .setContentTitle("Accessibility Service Off")
                 .setContentText("Using fallback protection. Re-enable Accessibility for instant blocking.")

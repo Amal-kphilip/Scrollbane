@@ -147,7 +147,9 @@ class SupabaseAuthRepository
 
             if (authRes is AuthResult.Success) {
                 val baseHandle =
-                    name.trim().ifBlank { cleanEmail.substringBefore('@') }
+                    name
+                        .trim()
+                        .ifBlank { cleanEmail.substringBefore('@') }
                         .lowercase()
                         .replace(Regex("[^a-z0-9_]"), "")
                         .take(20)
@@ -294,21 +296,28 @@ class SupabaseAuthRepository
                 val res = apiClient.get("/rest/v1/profiles?id=eq.$uid&select=username", bearerToken = accessToken)
                 if (!res.isSuccessful) return@runCatching null
                 val arr = apiClient.json.parseToJsonElement(res.body).jsonArray
-                arr.firstOrNull()?.jsonObject?.get("username")?.jsonPrimitive?.content
+                arr
+                    .firstOrNull()
+                    ?.jsonObject
+                    ?.get("username")
+                    ?.jsonPrimitive
+                    ?.content
             }.getOrNull()?.takeIf { it.isNotBlank() }
 
         private fun parseKeyValuePairs(encoded: String?): Map<String, String> {
             if (encoded.isNullOrBlank()) return emptyMap()
-            return encoded.split("&").mapNotNull { part ->
-                val idx = part.indexOf('=')
-                if (idx <= 0) {
-                    null
-                } else {
-                    val key = URLDecoder.decode(part.substring(0, idx), "UTF-8")
-                    val value = URLDecoder.decode(part.substring(idx + 1), "UTF-8")
-                    key to value
-                }
-            }.toMap()
+            return encoded
+                .split("&")
+                .mapNotNull { part ->
+                    val idx = part.indexOf('=')
+                    if (idx <= 0) {
+                        null
+                    } else {
+                        val key = URLDecoder.decode(part.substring(0, idx), "UTF-8")
+                        val value = URLDecoder.decode(part.substring(idx + 1), "UTF-8")
+                        key to value
+                    }
+                }.toMap()
         }
 
         private fun extractAuthError(body: String): String? =

@@ -147,8 +147,7 @@ fun SkyCloudsCardContainer(
                                 Color(0xFFFFFFFF),
                             ),
                     ),
-                )
-                .border(1.5.dp, Color.White.copy(alpha = 0.85f), shape),
+                ).border(1.5.dp, Color.White.copy(alpha = 0.85f), shape),
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val w = size.width

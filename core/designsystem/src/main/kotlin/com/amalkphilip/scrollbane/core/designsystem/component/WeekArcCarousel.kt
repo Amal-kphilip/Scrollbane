@@ -136,8 +136,7 @@ private fun WeekDayPill(
                 .graphicsLayer {
                     rotationZ = rotationDeg
                     translationY = arcDropDp * density
-                }
-                .clip(RoundedCornerShape(ScrollbaneRadii.Pill))
+                }.clip(RoundedCornerShape(ScrollbaneRadii.Pill))
                 .background(bgColor)
                 .border(1.dp, borderColor, RoundedCornerShape(ScrollbaneRadii.Pill))
                 .clickable(onClick = onClick)
