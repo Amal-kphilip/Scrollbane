@@ -113,8 +113,7 @@ private fun WelcomeSocialProofSlide(
                     Brush.verticalGradient(
                         colors = listOf(Color(0xFFE3F2FF), Color(0xFFB7DCFF), Color(0xFF93CAFF)),
                     ),
-                )
-                .statusBarsPadding()
+                ).statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,8 +195,7 @@ private fun GamificationPreviewSlide(
                     Brush.verticalGradient(
                         colors = listOf(Color(0xFFE3F2FF), Color(0xFFB7DCFF), Color(0xFF93CAFF)),
                     ),
-                )
-                .statusBarsPadding()
+                ).statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

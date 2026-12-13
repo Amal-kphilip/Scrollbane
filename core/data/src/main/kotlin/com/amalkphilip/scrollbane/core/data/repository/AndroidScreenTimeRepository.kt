@@ -28,7 +28,12 @@ class AndroidScreenTimeRepository
             withContext(Dispatchers.IO) {
                 val zone = ZoneId.systemDefault()
                 val startMs = date.atStartOfDay(zone).toInstant().toEpochMilli()
-                val endOfDayMs = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+                val endOfDayMs =
+                    date
+                        .plusDays(1)
+                        .atStartOfDay(zone)
+                        .toInstant()
+                        .toEpochMilli()
                 val nowMs = System.currentTimeMillis()
                 val windowEndMs = minOf(endOfDayMs, nowMs)
 
@@ -45,16 +50,14 @@ class AndroidScreenTimeRepository
                         .asSequence()
                         .filter { (pkg, ms) ->
                             pkg != context.packageName && ms >= 60_000L && pm.getLaunchIntentForPackage(pkg) != null
-                        }
-                        .map { (pkg, ms) ->
+                        }.map { (pkg, ms) ->
                             val label =
                                 runCatching {
                                     val info = pm.getApplicationInfo(pkg, 0)
                                     pm.getApplicationLabel(info).toString()
                                 }.getOrDefault(pkg)
                             AppUsageEntry(packageName = pkg, appLabel = label, durationMs = ms)
-                        }
-                        .sortedByDescending { it.durationMs }
+                        }.sortedByDescending { it.durationMs }
                         .toList()
 
                 val totalMs = entries.sumOf { it.durationMs }

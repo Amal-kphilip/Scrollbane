@@ -67,8 +67,8 @@ class AndroidPermissionChecker
             }
         }
 
-        fun hasNotificationsPermission(): Boolean {
-            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        fun hasNotificationsPermission(): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ContextCompat.checkSelfPermission(
                     context,
                     Manifest.permission.POST_NOTIFICATIONS,
@@ -76,16 +76,14 @@ class AndroidPermissionChecker
             } else {
                 NotificationManagerCompat.from(context).areNotificationsEnabled()
             }
-        }
 
-        fun canScheduleExactAlarms(): Boolean {
-            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        fun canScheduleExactAlarms(): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                 alarmManager.canScheduleExactAlarms()
             } else {
                 true
             }
-        }
 
         fun isIgnoringBatteryOptimizations(): Boolean {
             val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager

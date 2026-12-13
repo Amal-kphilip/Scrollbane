@@ -12,7 +12,9 @@ object WebsiteBlocker {
 
     fun extractHost(rawUrl: String): String {
         val cleaned =
-            rawUrl.trim().lowercase()
+            rawUrl
+                .trim()
+                .lowercase()
                 .removePrefix("https://")
                 .removePrefix("http://")
                 .substringBefore('/')

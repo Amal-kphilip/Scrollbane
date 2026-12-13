@@ -159,7 +159,10 @@ class AuthViewModel
         fun continueOffline(onDone: () -> Unit) {
             viewModelScope.launch {
                 _uiState.update { it.copy(isBusy = true, errorMessage = null) }
-                val fallbackName = _uiState.value.username.ifBlank { _uiState.value.name }.ifBlank { "amal" }
+                val fallbackName =
+                    _uiState.value.username
+                        .ifBlank { _uiState.value.name }
+                        .ifBlank { "amal" }
                 when (val res = authRepository.signInOfflineDemo(fallbackName)) {
                     is AuthResult.Success -> {
                         _uiState.update { it.copy(isBusy = false) }

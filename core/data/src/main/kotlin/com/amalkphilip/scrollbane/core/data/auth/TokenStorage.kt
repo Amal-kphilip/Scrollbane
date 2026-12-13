@@ -16,7 +16,8 @@ class TokenStorage
     ) {
         private val prefs: SharedPreferences by lazy {
             val masterKey =
-                MasterKey.Builder(context)
+                MasterKey
+                    .Builder(context)
                     .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                     .build()
             EncryptedSharedPreferences.create(

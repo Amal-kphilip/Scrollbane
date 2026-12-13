@@ -48,14 +48,18 @@ class AndroidInstalledAppRepository
                             (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0 &&
                                 (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
                         if (!includeSystemApps && isSystem) return@mapNotNull null
-                        val label = info.loadLabel(pm)?.toString()?.trim().orEmpty()
+                        val label =
+                            info
+                                .loadLabel(pm)
+                                ?.toString()
+                                ?.trim()
+                                .orEmpty()
                         InstalledApp(
                             packageName = pkg,
                             label = label.ifEmpty { pkg },
                             isSystemApp = isSystem,
                         )
-                    }
-                    .distinctBy { it.packageName }
+                    }.distinctBy { it.packageName }
                     .sortedBy { it.label.lowercase() }
                     .toList()
             }

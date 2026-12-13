@@ -170,9 +170,10 @@ class RoomActiveSessionRepository
             }
         }
 
-        override suspend fun getTodayBlockedMs(dateKey: String): Long {
-            return sessionDao.getDailyStats(dateKey)?.blockedMs ?: 0L
-        }
+        override suspend fun getTodayBlockedMs(dateKey: String): Long =
+            sessionDao
+                .getDailyStats(dateKey)
+                ?.blockedMs ?: 0L
 
         private fun SessionEntity.toDomain(apps: Set<String>): ActiveSession =
             ActiveSession(

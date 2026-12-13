@@ -60,7 +60,8 @@ object BlockerLauncher {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         val notification =
-            NotificationCompat.Builder(context, CHANNEL_BLOCK_FALLBACK)
+            NotificationCompat
+                .Builder(context, CHANNEL_BLOCK_FALLBACK)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
                 .setContentTitle("$appLabel is blocked")
                 .setContentText("You're focusing. Tap to return to Scrollbane.")

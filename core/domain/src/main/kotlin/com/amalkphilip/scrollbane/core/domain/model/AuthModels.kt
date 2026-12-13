@@ -10,11 +10,15 @@ data class AuthUser(
 sealed interface AuthState {
     data object SignedOut : AuthState
 
-    data class SignedIn(val user: AuthUser) : AuthState
+    data class SignedIn(
+        val user: AuthUser,
+    ) : AuthState
 }
 
 sealed interface AuthResult {
     data object Success : AuthResult
 
-    data class Error(val message: String) : AuthResult
+    data class Error(
+        val message: String,
+    ) : AuthResult
 }

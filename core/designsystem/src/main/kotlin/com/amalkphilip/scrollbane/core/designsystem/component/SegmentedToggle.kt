@@ -49,8 +49,7 @@ fun SegmentedToggle(
                             } else {
                                 Modifier
                             },
-                        )
-                        .clip(RoundedCornerShape(ScrollbaneRadii.Pill))
+                        ).clip(RoundedCornerShape(ScrollbaneRadii.Pill))
                         .background(if (selected) colors.card else colors.innerCard)
                         .clickable { onSelect(index) },
                 contentAlignment = Alignment.Center,

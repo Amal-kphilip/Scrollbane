@@ -467,8 +467,7 @@ private fun StickyHomeTopBar(
                     Brush.verticalGradient(
                         colors = listOf(colors.headerGradientStart, colors.headerGradientStart.copy(alpha = 0.94f)),
                     ),
-                )
-                .statusBarsPadding()
+                ).statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

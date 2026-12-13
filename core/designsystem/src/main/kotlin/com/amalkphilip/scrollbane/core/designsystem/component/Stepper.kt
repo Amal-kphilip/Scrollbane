@@ -64,8 +64,7 @@ fun Stepper(
                         .clickable(enabled = canDecrement, role = Role.Button) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onDecrement()
-                        }
-                        .semantics { contentDescription = "Decrease $valueText" },
+                        }.semantics { contentDescription = "Decrease $valueText" },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -89,8 +88,7 @@ fun Stepper(
                         .clickable(enabled = canIncrement, role = Role.Button) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onIncrement()
-                        }
-                        .semantics { contentDescription = "Increase $valueText" },
+                        }.semantics { contentDescription = "Increase $valueText" },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -116,8 +114,7 @@ fun Stepper(
                         .clickable(enabled = canDecrement, role = Role.Button) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onDecrement()
-                        }
-                        .semantics { contentDescription = "Decrease $valueText" },
+                        }.semantics { contentDescription = "Decrease $valueText" },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -142,8 +139,7 @@ fun Stepper(
                         .clickable(enabled = canIncrement, role = Role.Button) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onIncrement()
-                        }
-                        .semantics { contentDescription = "Increase $valueText" },
+                        }.semantics { contentDescription = "Increase $valueText" },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

@@ -173,8 +173,7 @@ private fun SchedulesScreen(
                         Brush.verticalGradient(
                             colors = listOf(colors.headerGradientStart, colors.headerGradientMid),
                         ),
-                    )
-                    .statusBarsPadding()
+                    ).statusBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
             Text(

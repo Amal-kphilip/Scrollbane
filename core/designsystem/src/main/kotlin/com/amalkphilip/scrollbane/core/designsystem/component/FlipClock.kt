@@ -99,8 +99,7 @@ private fun FlipUnit(
                         shape = RoundedCornerShape(ScrollbaneRadii.FlipDigit),
                         ambientColor = colors.textPrimary.copy(alpha = 0.08f),
                         spotColor = colors.textPrimary.copy(alpha = 0.10f),
-                    )
-                    .clip(RoundedCornerShape(ScrollbaneRadii.FlipDigit))
+                    ).clip(RoundedCornerShape(ScrollbaneRadii.FlipDigit))
                     .background(bottomFlapBg),
             contentAlignment = Alignment.Center,
         ) {
