@@ -30,6 +30,12 @@ updates:
         versions: [">= 2.10.0"]
       - dependency-name: "androidx.lifecycle:*"
         versions: [">= 2.11.0"]
+      # Temporary: hold hiltWork (hilt-work & hilt-compiler) at 1.2.0 while Dagger Hilt is 2.56.1.
+      # Revisit/remove when Dagger Hilt is upgraded (tracked in Issue #14).
+      - dependency-name: "androidx.hilt:hilt-work"
+        versions: [">= 1.3.0"]
+      - dependency-name: "androidx.hilt:hilt-compiler"
+        versions: [">= 1.3.0"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
