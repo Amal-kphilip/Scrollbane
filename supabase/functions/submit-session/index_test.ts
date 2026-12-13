@@ -1,4 +1,4 @@
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "@std/assert";
 
 function calculateSessionXp(elapsedMs: number, strict: boolean, status: string): number {
   if (status !== "COMPLETED") return 0;

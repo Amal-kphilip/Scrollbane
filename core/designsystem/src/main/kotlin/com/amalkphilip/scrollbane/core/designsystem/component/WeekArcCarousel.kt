@@ -74,15 +74,16 @@ fun WeekArcCarousel(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val pillWidth = 68.dp
+        val centerPillWidth = 76.dp
         val spacing = 10.dp
-        val horizontalPadding = ((maxWidth - pillWidth) / 2f).coerceAtLeast(16.dp)
+        val horizontalPadding = ((maxWidth - centerPillWidth) / 2f).coerceAtLeast(16.dp)
 
         LazyRow(
             state = listState,
             flingBehavior = flingBehavior,
-            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 14.dp),
+            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 18.dp),
             horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
             itemsIndexed(days, key = { idx, item -> "${item.dayOfWeek}_${item.dayOfMonth}_$idx" }) { index, day ->
@@ -93,7 +94,7 @@ fun WeekArcCarousel(
                         if (itemInfo != null && layoutInfo.viewportSize.width > 0) {
                             val viewportCenter = layoutInfo.viewportSize.width / 2f
                             val itemCenter = itemInfo.offset + itemInfo.size / 2f
-                            ((itemCenter - viewportCenter) / (itemInfo.size.toFloat() * 1.15f)).coerceIn(-2.5f, 2.5f)
+                            ((itemCenter - viewportCenter) / (itemInfo.size.toFloat() * 1.12f)).coerceIn(-2.5f, 2.5f)
                         } else {
                             (index - todayIndex).toFloat().coerceIn(-2.5f, 2.5f)
                         }
@@ -116,35 +117,22 @@ private fun WeekDayPill(
     onClick: () -> Unit,
 ) {
     val colors = ScrollbaneTheme.colors
-    val rotationDeg = arcOffset * 6.5f
-    val arcDropDp = (abs(arcOffset) * abs(arcOffset)) * 5.5f
+    val rotationDeg = arcOffset * 9.5f
+    val arcDropDp = (abs(arcOffset) * abs(arcOffset)) * 10.5f
 
-    val bgColor =
-        when {
-            day.isToday -> Color.White
-            else -> Color.White.copy(alpha = 0.14f)
-        }
-    val borderColor =
-        when {
-            day.isToday -> Color.White
-            else -> Color.White.copy(alpha = 0.28f)
-        }
-    val dayNameColor =
-        when {
-            day.isToday -> colors.primary
-            else -> Color.White.copy(alpha = 0.85f)
-        }
-    val dayNumColor =
-        when {
-            day.isToday -> colors.primary
-            else -> Color.White
-        }
+    val pillWidth = if (day.isToday) 76.dp else 66.dp
+    val pillHeight = if (day.isToday) 132.dp else 116.dp
+    val bgColor = if (day.isToday) Color.White else Color.White.copy(alpha = 0.14f)
+    val borderColor = if (day.isToday) Color.White else Color.White.copy(alpha = 0.28f)
+    val dayNameColor = if (day.isToday) colors.primary else Color.White.copy(alpha = 0.88f)
+    val dayNumColor = if (day.isToday) colors.primary else Color.White
+    val statusDesc = weekDayStatusDescription(day)
 
     Column(
         modifier =
             Modifier
-                .width(68.dp)
-                .height(106.dp)
+                .width(pillWidth)
+                .height(pillHeight)
                 .graphicsLayer {
                     rotationZ = rotationDeg
                     translationY = arcDropDp * density
@@ -153,16 +141,9 @@ private fun WeekDayPill(
                 .background(bgColor)
                 .border(1.dp, borderColor, RoundedCornerShape(ScrollbaneRadii.Pill))
                 .clickable(onClick = onClick)
-                .padding(vertical = 10.dp)
+                .padding(top = if (day.isToday) 14.dp else 12.dp, bottom = 10.dp)
                 .semantics {
-                    contentDescription = "${day.dayOfWeek} ${day.dayOfMonth}, " +
-                        if (day.goalMet) {
-                            "goal completed"
-                        } else if (day.isToday) {
-                            "today"
-                        } else {
-                            "upcoming"
-                        }
+                    contentDescription = "${day.dayOfWeek} ${day.dayOfMonth}, $statusDesc"
                 },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
@@ -170,13 +151,13 @@ private fun WeekDayPill(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = day.dayOfWeek,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                 color = dayNameColor,
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = day.dayOfMonth,
-                fontSize = 14.sp,
+                fontSize = if (day.isToday) 16.sp else 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = dayNumColor,
             )
@@ -186,15 +167,26 @@ private fun WeekDayPill(
     }
 }
 
+private fun weekDayStatusDescription(day: WeekDayItem): String =
+    when {
+        day.goalMet -> "goal completed"
+        day.isToday -> "today"
+        day.isFuture -> "upcoming"
+        else -> "past day"
+    }
+
 @Composable
 private fun WeekDayStatusBadge(day: WeekDayItem) {
     val colors = ScrollbaneTheme.colors
+    val badgeSize = if (day.isToday) 46.dp else 38.dp
+    val checkSize = if (day.isToday) 22.dp else 18.dp
+
     when {
-        day.goalMet && !day.isToday -> {
+        day.goalMet -> {
             Box(
                 modifier =
                     Modifier
-                        .size(34.dp)
+                        .size(badgeSize)
                         .clip(CircleShape)
                         .background(colors.success),
                 contentAlignment = Alignment.Center,
@@ -203,39 +195,37 @@ private fun WeekDayStatusBadge(day: WeekDayItem) {
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(checkSize),
                 )
             }
         }
 
-        day.isToday -> {
+        day.isFuture -> {
             Box(
                 modifier =
                     Modifier
-                        .size(34.dp)
+                        .size(badgeSize)
                         .clip(CircleShape)
-                        .background(
-                            if (day.goalMet) colors.success else Color(0xFFD9DCE3),
-                        ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = if (day.goalMet) Color.White else Color(0xFF7B808E),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+                        .border(1.5.dp, Color.White.copy(alpha = 0.25f), CircleShape),
+            )
         }
 
         else -> {
             Box(
                 modifier =
                     Modifier
-                        .size(34.dp)
+                        .size(badgeSize)
                         .clip(CircleShape)
-                        .border(1.5.dp, Color.White.copy(alpha = 0.35f), CircleShape),
-            )
+                        .background(Color(0xFFDCDFE6)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = Color(0xFF8A8F9E),
+                    modifier = Modifier.size(checkSize),
+                )
+            }
         }
     }
 }

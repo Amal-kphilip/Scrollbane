@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneRadii
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
@@ -42,6 +43,7 @@ fun PrimaryButton3D(
     leadingIcon: ImageVector? = null,
     containerColor: Color? = null,
     edgeColor: Color? = null,
+    contentColor: Color = Color.White,
 ) {
     val colors = ScrollbaneTheme.colors
     val haptic = LocalHapticFeedback.current
@@ -56,9 +58,11 @@ fun PrimaryButton3D(
         }
     val bottomEdgeColor =
         when {
-            !enabled -> colors.primaryDisabled.copy(alpha = 0.8f)
+            !enabled -> colors.primaryDisabled.copy(alpha = 0.35f)
             edgeColor != null -> edgeColor
-            else -> colors.primaryDarkEdge
+            containerColor != null -> containerColor.copy(alpha = 0.28f)
+            colors.isDark -> colors.primaryDarkEdge
+            else -> Color(0xFFB5CCFF)
         }
 
     val pressOffset by animateDpAsState(
@@ -73,25 +77,24 @@ fun PrimaryButton3D(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(56.dp),
+                .height(58.dp),
     ) {
-        // 3D bottom lip
+        // Soft 3D bottom lip matching BePresent's signature pastel button shadow
         Box(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(54.dp)
                     .align(Alignment.BottomCenter)
                     .clip(shape)
                     .background(bottomEdgeColor),
         )
 
-        // Interactive top face
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(54.dp)
                     .offset(y = pressOffset)
                     .clip(shape)
                     .background(faceColor)
@@ -105,7 +108,7 @@ fun PrimaryButton3D(
                             onClick()
                         },
                     )
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -113,7 +116,7 @@ fun PrimaryButton3D(
                 Icon(
                     imageVector = leadingIcon,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = contentColor,
                     modifier =
                         Modifier
                             .padding(end = 8.dp)
@@ -122,8 +125,8 @@ fun PrimaryButton3D(
             }
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = contentColor,
             )
         }
     }

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +43,7 @@ fun StatPill(
     contentDesc: String,
     modifier: Modifier = Modifier,
     bounceTrigger: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val scale by animateFloatAsState(
         targetValue = if (bounceTrigger) 1.12f else 1f,
@@ -61,7 +64,14 @@ fun StatPill(
                 }
                 .clip(RoundedCornerShape(ScrollbaneRadii.Pill))
                 .background(backgroundColor)
-                .padding(horizontal = 12.dp, vertical = 7.dp)
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 14.dp, vertical = 8.dp)
                 .semantics { contentDescription = contentDesc },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -70,7 +80,7 @@ fun StatPill(
             imageVector = icon,
             contentDescription = null,
             tint = iconTint,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(18.dp),
         )
         Text(
             text = text,
@@ -87,6 +97,7 @@ fun StreakPill(
     streakDays: Int,
     modifier: Modifier = Modifier,
     bounceTrigger: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val colors = ScrollbaneTheme.colors
     StatPill(
@@ -98,6 +109,7 @@ fun StreakPill(
         contentDesc = "Current streak $streakDays days",
         modifier = modifier,
         bounceTrigger = bounceTrigger,
+        onClick = onClick,
     )
 }
 
@@ -106,6 +118,7 @@ fun XpPill(
     xp: Int,
     modifier: Modifier = Modifier,
     prefix: String = "",
+    onClick: (() -> Unit)? = null,
 ) {
     val colors = ScrollbaneTheme.colors
     val animatedXp by animateIntAsState(
@@ -121,5 +134,6 @@ fun XpPill(
         backgroundColor = colors.xpBg,
         contentDesc = "$prefix$xp experience points",
         modifier = modifier,
+        onClick = onClick,
     )
 }

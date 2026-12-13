@@ -2,6 +2,7 @@ package com.amalkphilip.scrollbane.feature.onboarding
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessibilityNew
@@ -25,10 +30,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.amalkphilip.scrollbane.core.designsystem.component.GradientHeader
 import com.amalkphilip.scrollbane.core.designsystem.component.PermissionRow
 import com.amalkphilip.scrollbane.core.designsystem.component.PrimaryButton3D
 import com.amalkphilip.scrollbane.core.designsystem.component.ScrollbaneBottomSheet
@@ -53,84 +61,45 @@ fun PermissionsChecklistStep(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(colors.surface)
+                .background(colors.card)
+                .statusBarsPadding()
                 .navigationBarsPadding(),
     ) {
-        GradientHeader {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 20.dp),
-            ) {
-                Text(
-                    text = "Enable Protection",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = "Grant these permissions so Scrollbane can block apps reliably even when closed.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.9f),
-                )
-            }
-        }
-
         Column(
             modifier =
                 Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            ScrollbaneCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PermissionRow(
-                        icon = Icons.Rounded.QueryStats,
-                        title = "Usage Access",
-                        subtitle = "Powers Screen Time & fallback app detection",
-                        granted = permissions.usageAccess,
-                        onClick = { onPermissionClick(AppPermission.USAGE_ACCESS) },
-                    )
-                    PermissionRow(
-                        icon = Icons.Rounded.AccessibilityNew,
-                        title = "Accessibility Service",
-                        subtitle = "Instant detection of blocked apps & websites",
-                        granted = permissions.accessibility,
-                        onClick = { onPermissionClick(AppPermission.ACCESSIBILITY) },
-                    )
-                    PermissionRow(
-                        icon = Icons.Rounded.Layers,
-                        title = "Display over other apps",
-                        subtitle = "Lets the block screen launch from background",
-                        granted = permissions.overlay,
-                        onClick = { onPermissionClick(AppPermission.OVERLAY) },
-                    )
-                    PermissionRow(
-                        icon = Icons.Rounded.Notifications,
-                        title = "Notifications",
-                        subtitle = "Shows active session timer & alerts",
-                        granted = permissions.notifications,
-                        onClick = { onPermissionClick(AppPermission.NOTIFICATIONS) },
-                    )
-                    PermissionRow(
-                        icon = Icons.Rounded.Alarm,
-                        title = "Exact Alarms",
-                        subtitle = "Starts scheduled sessions on time",
-                        granted = permissions.exactAlarms,
-                        onClick = { onPermissionClick(AppPermission.EXACT_ALARMS) },
-                    )
-                    PermissionRow(
-                        icon = Icons.Rounded.BatterySaver,
-                        title = "Battery Optimization",
-                        subtitle = "Prevents OS from killing the blocker",
-                        granted = permissions.batteryOptimization,
-                        onClick = { onPermissionClick(AppPermission.BATTERY_OPTIMIZATION) },
-                    )
-                }
-            }
+            Text(
+                text = "Allow Scrollbane to\nDisplay Shields & Monitor Usage",
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text =
+                    "This lets Scrollbane block distracting apps reliably and show accurate screen time. " +
+                        "Your usage data stays on your phone.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+
+            NumberedStepCallout(
+                stepOne = "Tap each permission below and toggle Scrollbane ON",
+                stepTwo = "Press Back to return to Scrollbane automatically",
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+            PermissionsRowsCard(
+                permissions = permissions,
+                onPermissionClick = onPermissionClick,
+            )
         }
 
         Column(
@@ -138,10 +107,10 @@ fun PermissionsChecklistStep(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             PrimaryButton3D(
-                text = if (permissions.coreBlockingReady) "Pick Apps to Block" else "Continue to App Picker",
+                text = if (permissions.coreBlockingReady) "Continue" else "Continue to App Picker",
                 onClick = onContinueToAppPicker,
             )
             if (!permissions.allGranted) {
@@ -150,9 +119,9 @@ fun PermissionsChecklistStep(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = "You can finish remaining permissions later in Profile",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
+                        text = "Finish remaining permissions later in Profile",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.primary,
                     )
                 }
             }
@@ -164,6 +133,119 @@ fun PermissionsChecklistStep(
             onDismiss = onDismissDisclosure,
             onContinue = onConfirmDisclosure,
         )
+    }
+}
+
+@Composable
+private fun NumberedStepCallout(
+    stepOne: String,
+    stepTwo: String,
+) {
+    val colors = ScrollbaneTheme.colors
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StepNumberCircle(number = "1")
+            Spacer(modifier = Modifier.width(14.dp))
+            Text(
+                text = stepOne,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.textPrimary,
+            )
+        }
+        Box(
+            modifier =
+                Modifier
+                    .padding(start = 15.dp, top = 4.dp, bottom = 4.dp)
+                    .width(2.dp)
+                    .height(22.dp)
+                    .background(colors.border),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StepNumberCircle(number = "2")
+            Spacer(modifier = Modifier.width(14.dp))
+            Text(
+                text = stepTwo,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.textPrimary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepNumberCircle(number: String) {
+    val colors = ScrollbaneTheme.colors
+    Box(
+        modifier =
+            Modifier
+                .size(32.dp)
+                .clip(CircleShape)
+                .background(colors.primary),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = number,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun PermissionsRowsCard(
+    permissions: PermissionsState,
+    onPermissionClick: (AppPermission) -> Unit,
+) {
+    ScrollbaneCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            PermissionRow(
+                icon = Icons.Rounded.QueryStats,
+                title = "Usage Access",
+                subtitle = "Powers Screen Time & fallback app detection",
+                granted = permissions.usageAccess,
+                onClick = { onPermissionClick(AppPermission.USAGE_ACCESS) },
+            )
+            PermissionRow(
+                icon = Icons.Rounded.AccessibilityNew,
+                title = "Accessibility Service",
+                subtitle = "Instant detection of blocked apps & websites",
+                granted = permissions.accessibility,
+                onClick = { onPermissionClick(AppPermission.ACCESSIBILITY) },
+            )
+            PermissionRow(
+                icon = Icons.Rounded.Layers,
+                title = "Appear on top",
+                subtitle = "Displays full-screen blocking shields over apps",
+                granted = permissions.overlay,
+                onClick = { onPermissionClick(AppPermission.OVERLAY) },
+            )
+            PermissionRow(
+                icon = Icons.Rounded.Notifications,
+                title = "Notifications",
+                subtitle = "Shows active session timer & alerts",
+                granted = permissions.notifications,
+                onClick = { onPermissionClick(AppPermission.NOTIFICATIONS) },
+            )
+            PermissionRow(
+                icon = Icons.Rounded.Alarm,
+                title = "Exact Alarms",
+                subtitle = "Starts scheduled sessions right on time",
+                granted = permissions.exactAlarms,
+                onClick = { onPermissionClick(AppPermission.EXACT_ALARMS) },
+            )
+            PermissionRow(
+                icon = Icons.Rounded.BatterySaver,
+                title = "Battery Optimization",
+                subtitle = "Prevents OS from pausing the blocker",
+                granted = permissions.batteryOptimization,
+                onClick = { onPermissionClick(AppPermission.BATTERY_OPTIMIZATION) },
+            )
+        }
     }
 }
 
@@ -185,7 +267,7 @@ fun AccessibilityDisclosureSheet(
         ) {
             Text(
                 text = "Accessibility Service Disclosure",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = colors.textPrimary,
             )
             Text(

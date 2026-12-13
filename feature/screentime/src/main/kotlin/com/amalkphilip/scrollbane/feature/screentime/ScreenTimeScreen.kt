@@ -1,9 +1,5 @@
 package com.amalkphilip.scrollbane.feature.screentime
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -20,8 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,27 +29,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.amalkphilip.scrollbane.core.designsystem.component.CurvedSkyBackdrop
 import com.amalkphilip.scrollbane.core.designsystem.component.EmptyState
-import com.amalkphilip.scrollbane.core.designsystem.component.GradientHeader
 import com.amalkphilip.scrollbane.core.designsystem.component.PrimaryButton3D
 import com.amalkphilip.scrollbane.core.designsystem.component.ScrollbaneCard
 import com.amalkphilip.scrollbane.core.designsystem.component.SkeletonBox
+import com.amalkphilip.scrollbane.core.designsystem.component.rememberPackageIconBitmap
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneRadii
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
 import com.amalkphilip.scrollbane.core.domain.model.AppUsageEntry
@@ -87,71 +83,101 @@ private fun ScreenTimeScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = ScrollbaneTheme.colors
-    Column(
+    Box(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(colors.surface)
-                .verticalScroll(rememberScrollState()),
+                .background(colors.surface),
     ) {
-        GradientHeader {
-            Text(
-                text = "Screen Time",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-            )
-        }
-
         Column(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
         ) {
-            if (!state.hasUsageAccess) {
-                ScrollbaneCard {
-                    EmptyState(
-                        icon = Icons.Rounded.QueryStats,
-                        title = "Usage Access Needed",
-                        subtitle = "Grant Usage Access so Scrollbane can compute accurate daily screen time.",
-                    )
-                    PrimaryButton3D(
-                        text = "Grant Usage Access",
-                        onClick = onGrantUsageAccess,
-                    )
-                }
-            } else {
-                ScrollbaneCard {
-                    ScreenTimeRing(
-                        totalMs = state.daily.totalMs,
-                        label =
-                            if (state.selectedDate == LocalDate.now()) {
-                                "today"
-                            } else {
-                                state.selectedDate.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
-                            },
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
-                    if (state.weekly.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(18.dp))
-                        WeeklyBarChart(
-                            weekly = state.weekly,
-                            selectedDate = state.selectedDate,
-                            onSelectDate = onSelectDate,
-                        )
+            Box(modifier = Modifier.fillMaxWidth()) {
+                CurvedSkyBackdrop(height = 310.dp, curveDepth = 42.dp)
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(top = 80.dp, start = 16.dp, end = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    if (!state.hasUsageAccess) {
+                        ScrollbaneCard {
+                            EmptyState(
+                                icon = Icons.Rounded.QueryStats,
+                                title = "Usage Access Needed",
+                                subtitle = "Grant Usage Access so Scrollbane can compute accurate daily screen time.",
+                            )
+                            PrimaryButton3D(
+                                text = "Grant Usage Access",
+                                onClick = onGrantUsageAccess,
+                            )
+                        }
+                    } else {
+                        ScrollbaneCard {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            ScreenTimeRing(
+                                totalMs = state.daily.totalMs,
+                                label =
+                                    if (state.selectedDate == LocalDate.now()) {
+                                        "today"
+                                    } else {
+                                        state.selectedDate.dayOfWeek.getDisplayName(
+                                            TextStyle.SHORT,
+                                            Locale.getDefault(),
+                                        )
+                                    },
+                                modifier = Modifier.align(Alignment.CenterHorizontally),
+                            )
+                            if (state.weekly.size > 1) {
+                                Spacer(modifier = Modifier.height(18.dp))
+                                WeeklyDayStrip(
+                                    weekly = state.weekly,
+                                    selectedDate = state.selectedDate,
+                                    onSelectDate = onSelectDate,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(20.dp))
+                            Text(
+                                text = "Apps",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = colors.textPrimary,
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            AppUsageListSection(state = state)
+                        }
                     }
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Text(
-                        text = "Apps",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.textPrimary,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    AppUsageListSection(state = state)
                 }
             }
+        }
+
+        // Sticky top header matching BePresent
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors =
+                                listOf(
+                                    colors.headerGradientStart,
+                                    colors.headerGradientMid.copy(alpha = 0.96f),
+                                    Color.Transparent,
+                                ),
+                        ),
+                    )
+                    .statusBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+        ) {
+            Text(
+                text = "Screen Time",
+                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
         }
     }
 }
@@ -163,21 +189,21 @@ private fun ScreenTimeRing(
     modifier: Modifier = Modifier,
 ) {
     val colors = ScrollbaneTheme.colors
-    val targetFraction = (totalMs / (6 * 3600_000f)).coerceIn(0.05f, 1f)
+    val targetFraction = (totalMs / (6 * 3600_000f)).coerceIn(0.01f, 1f)
     val animatedSweep by animateFloatAsState(
-        targetValue = targetFraction * 360f,
+        targetValue = (targetFraction * 360f).coerceAtLeast(2f),
         animationSpec = spring(dampingRatio = 0.8f),
         label = "screenTimeRing",
     )
 
     Box(
-        modifier = modifier.size(164.dp),
+        modifier = modifier.size(182.dp),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeWidth = 14.dp.toPx()
+            val strokeWidth = 17.dp.toPx()
             drawArc(
-                color = colors.border,
+                color = Color(0xFFE6E8EC),
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -194,12 +220,12 @@ private fun ScreenTimeRing(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = formatDurationShort(totalMs),
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                 color = colors.textPrimary,
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 color = colors.textSecondary,
             )
         }
@@ -207,7 +233,7 @@ private fun ScreenTimeRing(
 }
 
 @Composable
-private fun WeeklyBarChart(
+private fun WeeklyDayStrip(
     weekly: List<DailyScreenTimeSummary>,
     selectedDate: LocalDate,
     onSelectDate: (LocalDate) -> Unit,
@@ -219,7 +245,7 @@ private fun WeeklyBarChart(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(92.dp),
+                .height(78.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -239,8 +265,8 @@ private fun WeeklyBarChart(
                 Box(
                     modifier =
                         Modifier
-                            .width(16.dp)
-                            .height((52 * ratio).dp)
+                            .width(14.dp)
+                            .height((42 * ratio).dp)
                             .clip(RoundedCornerShape(6.dp))
                             .background(if (selected) colors.primary else colors.primaryContainer),
                 )
@@ -263,12 +289,12 @@ private fun AppUsageListSection(state: ScreenTimeUiState) {
     when {
         state.isLoading -> {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                repeat(4) {
+                repeat(5) {
                     SkeletonBox(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .height(60.dp),
+                                .height(66.dp),
                     )
                 }
             }
@@ -300,43 +326,43 @@ private fun AppScreenTimeRow(
     fraction: Float,
 ) {
     val colors = ScrollbaneTheme.colors
-    val iconBitmap = rememberAppIcon(entry.packageName)
+    val iconBitmap = rememberPackageIconBitmap(entry.packageName)
 
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(ScrollbaneRadii.InnerCard))
+                .clip(RoundedCornerShape(18.dp))
                 .background(colors.innerCard)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (iconBitmap != null) {
-            Image(
-                bitmap = iconBitmap,
-                contentDescription = entry.appLabel,
-                modifier =
-                    Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp)),
-            )
-        } else {
-            Box(
-                modifier =
-                    Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color.White),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (iconBitmap != null) {
+                Image(
+                    bitmap = iconBitmap,
+                    contentDescription = entry.appLabel,
+                    modifier =
+                        Modifier
+                            .size(44.dp)
+                            .clip(CircleShape),
+                )
+            } else {
                 Text(
                     text = entry.appLabel.take(1).uppercase(),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = colors.primary,
                 )
             }
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -345,7 +371,7 @@ private fun AppScreenTimeRow(
             ) {
                 Text(
                     text = entry.appLabel,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = colors.textPrimary,
                 )
                 Text(
@@ -354,46 +380,25 @@ private fun AppScreenTimeRow(
                     color = colors.textSecondary,
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(9.dp))
             Box(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(ScrollbaneRadii.Pill))
-                        .background(colors.border),
+                        .background(colors.border.copy(alpha = 0.55f)),
             ) {
                 Box(
                     modifier =
                         Modifier
-                            .fillMaxWidth(fraction.coerceIn(0.04f, 1f))
+                            .fillMaxWidth(fraction.coerceIn(0.05f, 1f))
                             .height(6.dp)
                             .clip(RoundedCornerShape(ScrollbaneRadii.Pill))
                             .background(colors.primary),
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun rememberAppIcon(packageName: String): ImageBitmap? {
-    val context = LocalContext.current
-    return remember(packageName) {
-        runCatching {
-            val d: Drawable = context.packageManager.getApplicationIcon(packageName)
-            if (d is BitmapDrawable && d.bitmap != null) {
-                d.bitmap.asImageBitmap()
-            } else {
-                val w = d.intrinsicWidth.takeIf { it > 0 } ?: 96
-                val h = d.intrinsicHeight.takeIf { it > 0 } ?: 96
-                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                val c = Canvas(bmp)
-                d.setBounds(0, 0, c.width, c.height)
-                d.draw(c)
-                bmp.asImageBitmap()
-            }
-        }.getOrNull()
     }
 }
 

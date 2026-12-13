@@ -1,9 +1,7 @@
 package com.amalkphilip.scrollbane.feature.home
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -31,7 +30,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,9 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -61,21 +58,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.amalkphilip.scrollbane.core.designsystem.component.AppBadgeVisual
-import com.amalkphilip.scrollbane.core.designsystem.component.AppIconStack
 import com.amalkphilip.scrollbane.core.designsystem.component.ConfettiOverlay
+import com.amalkphilip.scrollbane.core.designsystem.component.CurvedSkyBackdrop
 import com.amalkphilip.scrollbane.core.designsystem.component.FlipClock
-import com.amalkphilip.scrollbane.core.designsystem.component.GradientHeader
 import com.amalkphilip.scrollbane.core.designsystem.component.PrimaryButton3D
+import com.amalkphilip.scrollbane.core.designsystem.component.RealAppIconStack
 import com.amalkphilip.scrollbane.core.designsystem.component.ScrollbaneCard
+import com.amalkphilip.scrollbane.core.designsystem.component.SelectAppsBottomSheet
+import com.amalkphilip.scrollbane.core.designsystem.component.SelectableAppOption
 import com.amalkphilip.scrollbane.core.designsystem.component.StreakPill
 import com.amalkphilip.scrollbane.core.designsystem.component.WeekArcCarousel
 import com.amalkphilip.scrollbane.core.designsystem.component.XpPill
+import com.amalkphilip.scrollbane.core.designsystem.component.rememberPackageIconBitmap
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneRadii
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
 import com.amalkphilip.scrollbane.core.domain.model.AppIntention
 import com.amalkphilip.scrollbane.core.domain.model.BlockMode
+import kotlinx.coroutines.delay
 
+@Suppress("UnusedParameter")
 @Composable
 fun HomeRoute(
     onOpenAppPicker: () -> Unit,
@@ -85,38 +86,179 @@ fun HomeRoute(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showModeSheet by remember { mutableStateOf(false) }
+    var showSelectAppsSheet by remember { mutableStateOf(false) }
     var showDurationSheet by remember { mutableStateOf(false) }
-    var showAddIntentionSheet by remember { mutableStateOf(false) }
+    var showIntentionSheet by remember { mutableStateOf(false) }
+    var editingIntention by remember { mutableStateOf<AppIntention?>(null) }
     var showEndFrictionSheet by remember { mutableStateOf(false) }
     var showProfileSheet by remember { mutableStateOf(false) }
+    var showBackgroundAccessSheet by remember { mutableStateOf(false) }
+    var showStreakModal by remember { mutableStateOf(false) }
+    var showXpModal by remember { mutableStateOf(false) }
+    var countdownSeconds by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(countdownSeconds) {
+        if (countdownSeconds > 0) {
+            delay(1_000L)
+            if (countdownSeconds == 1) {
+                countdownSeconds = 0
+                viewModel.startFocusSession()
+            } else {
+                countdownSeconds -= 1
+            }
+        }
+    }
 
     HomeScreen(
         state = state,
+        countdownSeconds = countdownSeconds,
         onProfileClick = { showProfileSheet = true },
+        onStreakClick = { showStreakModal = true },
+        onXpClick = { showXpModal = true },
         onModeClick = { showModeSheet = true },
         onDurationClick = { showDurationSheet = true },
-        onBlockNowClick = {
-            if (state.activeSession == null) {
-                viewModel.startFocusSession()
-            } else if (state.activeSession?.strict == false) {
-                showEndFrictionSheet = true
-            }
+        onBlockNowClick = { countdownSeconds = 3 },
+        onCancelCountdown = { countdownSeconds = 0 },
+        onOpenActiveBlockList = { showSelectAppsSheet = true },
+        onGiveUpClick = { showEndFrictionSheet = true },
+        onReloadIntentions = viewModel::refreshInstalledApps,
+        onAddIntentionClick = {
+            editingIntention = null
+            showIntentionSheet = true
         },
-        onAddIntentionClick = { showAddIntentionSheet = true },
+        onEditIntentionClick = { intention ->
+            editingIntention = intention
+            showIntentionSheet = true
+        },
         modifier = modifier,
     )
+
+    HomeOverlaySheets(
+        state = state,
+        viewModel = viewModel,
+        showModeSheet = showModeSheet,
+        onDismissMode = { showModeSheet = false },
+        onOpenSelectApps = {
+            showModeSheet = false
+            showSelectAppsSheet = true
+        },
+        showSelectAppsSheet = showSelectAppsSheet,
+        onDismissSelectApps = { showSelectAppsSheet = false },
+        showDurationSheet = showDurationSheet,
+        onDismissDuration = { showDurationSheet = false },
+        showIntentionSheet = showIntentionSheet,
+        editingIntention = editingIntention,
+        onDismissIntention = {
+            showIntentionSheet = false
+            editingIntention = null
+        },
+        showEndFrictionSheet = showEndFrictionSheet,
+        onDismissEndFriction = { showEndFrictionSheet = false },
+        showProfileSheet = showProfileSheet,
+        onDismissProfile = { showProfileSheet = false },
+        onShowBackgroundAccess = {
+            showProfileSheet = false
+            showBackgroundAccessSheet = true
+        },
+        onSendHelpEmail = {
+            showProfileSheet = false
+            runCatching {
+                val emailIntent =
+                    Intent(Intent.ACTION_SENDTO).apply {
+                        data = Uri.parse("mailto:amalkphilip.work@gmail.com?subject=Scrollbane%20Feedback")
+                    }
+                context.startActivity(Intent.createChooser(emailIntent, "Send feedback"))
+            }
+        },
+        onOpenAuth = {
+            showProfileSheet = false
+            onOpenAuth()
+        },
+        showBackgroundAccessSheet = showBackgroundAccessSheet,
+        onDismissBackgroundAccess = { showBackgroundAccessSheet = false },
+        onOpenFullOemGuide = {
+            showBackgroundAccessSheet = false
+            onOpenBackgroundSettings()
+        },
+    )
+
+    if (showStreakModal) {
+        StreakDetailModal(
+            streakDays = state.stats.streakDays,
+            onAddIntention = {
+                showStreakModal = false
+                editingIntention = null
+                showIntentionSheet = true
+            },
+            onDismiss = { showStreakModal = false },
+        )
+    }
+
+    if (showXpModal) {
+        XpDetailModal(
+            totalXp = state.stats.totalXp,
+            onDismiss = { showXpModal = false },
+        )
+    }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun HomeOverlaySheets(
+    state: HomeUiState,
+    viewModel: HomeViewModel,
+    showModeSheet: Boolean,
+    onDismissMode: () -> Unit,
+    onOpenSelectApps: () -> Unit,
+    showSelectAppsSheet: Boolean,
+    onDismissSelectApps: () -> Unit,
+    showDurationSheet: Boolean,
+    onDismissDuration: () -> Unit,
+    showIntentionSheet: Boolean,
+    editingIntention: AppIntention?,
+    onDismissIntention: () -> Unit,
+    showEndFrictionSheet: Boolean,
+    onDismissEndFriction: () -> Unit,
+    showProfileSheet: Boolean,
+    onDismissProfile: () -> Unit,
+    onShowBackgroundAccess: () -> Unit,
+    onSendHelpEmail: () -> Unit,
+    onOpenAuth: () -> Unit,
+    showBackgroundAccessSheet: Boolean,
+    onDismissBackgroundAccess: () -> Unit,
+    onOpenFullOemGuide: () -> Unit,
+) {
+    val isAllApps = state.preferences.blockMode == BlockMode.ALL_APPS
 
     if (showModeSheet) {
         BlockModeSheet(
             currentMode = state.preferences.blockMode,
-            blockedCount = state.preferences.blockedPackages.size,
+            appCount =
+                if (isAllApps) {
+                    state.preferences.allowedPackages.size
+                } else {
+                    state.preferences.blockedPackages.size
+                },
             onSelectMode = viewModel::setBlockMode,
-            onOpenAppPicker = {
-                showModeSheet = false
-                onOpenAppPicker()
+            onOpenAppPicker = onOpenSelectApps,
+            onDismiss = onDismissMode,
+        )
+    }
+
+    if (showSelectAppsSheet) {
+        val selected = if (isAllApps) state.preferences.allowedPackages else state.preferences.blockedPackages
+        SelectAppsBottomSheet(
+            apps = state.installedApps.map { SelectableAppOption(it.packageName, it.label) },
+            selectedPackages = selected,
+            singleSelection = false,
+            onTogglePackage = { pkg ->
+                val next = if (pkg in selected) selected - pkg else selected + pkg
+                if (isAllApps) viewModel.setAllowedPackages(next) else viewModel.setBlockedPackages(next)
             },
-            onDismiss = { showModeSheet = false },
+            onDone = onDismissSelectApps,
+            onDismiss = onDismissSelectApps,
         )
     }
 
@@ -126,20 +268,25 @@ fun HomeRoute(
             initialBeastMode = state.preferences.beastModeEnabled,
             onConfirm = { mins, beast ->
                 viewModel.setDurationAndBeast(mins, beast)
-                showDurationSheet = false
+                onDismissDuration()
             },
-            onDismiss = { showDurationSheet = false },
+            onDismiss = onDismissDuration,
         )
     }
 
-    if (showAddIntentionSheet) {
+    if (showIntentionSheet) {
         AddIntentionSheet(
             installedApps = state.installedApps,
+            editingIntention = editingIntention,
             onSave = { pkg, label, opens, mins ->
                 viewModel.saveIntention(pkg, label, opens, mins)
-                showAddIntentionSheet = false
+                onDismissIntention()
             },
-            onDismiss = { showAddIntentionSheet = false },
+            onDelete = { pkg ->
+                viewModel.deleteIntention(pkg)
+                onDismissIntention()
+            },
+            onDismiss = onDismissIntention,
         )
     }
 
@@ -147,9 +294,9 @@ fun HomeRoute(
         EndSessionFrictionSheet(
             onConfirmEnd = {
                 viewModel.confirmEndSessionEarly()
-                showEndFrictionSheet = false
+                onDismissEndFriction()
             },
-            onDismiss = { showEndFrictionSheet = false },
+            onDismiss = onDismissEndFriction,
         )
     }
 
@@ -157,37 +304,47 @@ fun HomeRoute(
         ProfileSheet(
             username = state.username,
             isSignedIn = state.isSignedIn,
-            onOpenBackgroundSettings = {
-                showProfileSheet = false
-                onOpenBackgroundSettings()
-            },
-            onGetHelp = { showProfileSheet = false },
+            onOpenBackgroundSettings = onShowBackgroundAccess,
+            onGetHelp = onSendHelpEmail,
             onUpdateUsername = viewModel::updateUsername,
-            onSignIn = {
-                showProfileSheet = false
-                onOpenAuth()
-            },
+            onSignIn = onOpenAuth,
             onSignOut = {
-                showProfileSheet = false
+                onDismissProfile()
                 viewModel.signOut()
             },
             onDeleteAccount = {
-                showProfileSheet = false
+                onDismissProfile()
                 viewModel.deleteAccount()
             },
-            onDismiss = { showProfileSheet = false },
+            onDismiss = onDismissProfile,
+        )
+    }
+
+    if (showBackgroundAccessSheet) {
+        BackgroundAccessSheet(
+            onOpenOemGuide = onOpenFullOemGuide,
+            onDismiss = onDismissBackgroundAccess,
         )
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun HomeScreen(
     state: HomeUiState,
+    countdownSeconds: Int,
     onProfileClick: () -> Unit,
+    onStreakClick: () -> Unit,
+    onXpClick: () -> Unit,
     onModeClick: () -> Unit,
     onDurationClick: () -> Unit,
     onBlockNowClick: () -> Unit,
+    onCancelCountdown: () -> Unit,
+    onOpenActiveBlockList: () -> Unit,
+    onGiveUpClick: () -> Unit,
+    onReloadIntentions: () -> Unit,
     onAddIntentionClick: () -> Unit,
+    onEditIntentionClick: (AppIntention) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = ScrollbaneTheme.colors
@@ -205,81 +362,145 @@ private fun HomeScreen(
         prevXp = state.stats.totalXp
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(colors.surface)
-                    .verticalScroll(rememberScrollState()),
-        ) {
-            GradientHeader {
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(colors.surface),
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            StickyHomeTopBar(
+                streakDays = state.stats.streakDays,
+                totalXp = state.stats.totalXp,
+                streakBounce = streakBounce,
+                onProfileClick = onProfileClick,
+                onStreakClick = onStreakClick,
+                onXpClick = onXpClick,
+            )
+
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+            ) {
+                CurvedSkyBackdrop(height = 248.dp, curveDepth = 42.dp)
+
                 Column(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 14.dp),
+                            .padding(bottom = 20.dp),
                 ) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.22f))
-                                    .clickable(onClick = onProfileClick),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Person,
-                                contentDescription = "Open profile",
-                                tint = Color.White,
+                    val activeSession = state.activeSession
+                    when {
+                        countdownSeconds > 0 -> {
+                            BlockingCountdownCard(
+                                secondsRemaining = countdownSeconds,
+                                onCancel = onCancelCountdown,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                             )
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StreakPill(streakDays = state.stats.streakDays, bounceTrigger = streakBounce)
-                            XpPill(xp = state.stats.totalXp)
+                        activeSession != null -> {
+                            ActiveFocusSessionCard(
+                                session = activeSession,
+                                remainingSeconds = state.sessionRemainingSeconds,
+                                onOpenBlockList = onOpenActiveBlockList,
+                                onGiveUpClick = onGiveUpClick,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            )
+                        }
+
+                        else -> {
+                            WeekArcCarousel(
+                                days = state.weekDays,
+                                onDayClick = {},
+                            )
+
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                TimeBlockedCard(
+                                    state = state,
+                                    onModeClick = onModeClick,
+                                    onDurationClick = onDurationClick,
+                                    onBlockNowClick = onBlockNowClick,
+                                )
+
+                                AppIntentionsCard(
+                                    intentions = state.intentions,
+                                    onReloadClick = onReloadIntentions,
+                                    onAddClick = onAddIntentionClick,
+                                    onIntentionClick = onEditIntentionClick,
+                                )
+                            }
                         }
                     }
-
-                    WeekArcCarousel(
-                        days = state.weekDays,
-                        onDayClick = {},
-                    )
                 }
-            }
-
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                TimeBlockedCard(
-                    state = state,
-                    onModeClick = onModeClick,
-                    onDurationClick = onDurationClick,
-                    onBlockNowClick = onBlockNowClick,
-                )
-
-                AppIntentionsCard(
-                    intentions = state.intentions,
-                    onAddClick = onAddIntentionClick,
-                )
             }
         }
 
         ConfettiOverlay(triggerKey = confettiTrigger)
+    }
+}
+
+@Composable
+private fun StickyHomeTopBar(
+    streakDays: Int,
+    totalXp: Int,
+    streakBounce: Boolean,
+    onProfileClick: () -> Unit,
+    onStreakClick: () -> Unit,
+    onXpClick: () -> Unit,
+) {
+    val colors = ScrollbaneTheme.colors
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(colors.headerGradientStart, colors.headerGradientStart.copy(alpha = 0.94f)),
+                    ),
+                )
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .minimumInteractiveComponentSize()
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.24f))
+                    .clickable(onClick = onProfileClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Person,
+                contentDescription = "Open profile",
+                tint = Color.White,
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StreakPill(
+                streakDays = streakDays,
+                bounceTrigger = streakBounce,
+                onClick = onStreakClick,
+            )
+            XpPill(
+                xp = totalXp,
+                onClick = onXpClick,
+            )
+        }
     }
 }
 
@@ -291,12 +512,11 @@ private fun TimeBlockedCard(
     onBlockNowClick: () -> Unit,
 ) {
     val colors = ScrollbaneTheme.colors
-    val isRunning = state.activeSession != null
-    val isBeast = state.activeSession?.strict == true
+    val hasRecord = state.stats.bestDayMs > 0L
 
     ScrollbaneCard {
         Text(
-            text = if (isRunning) "Focusing now" else "Time Blocked today",
+            text = "Time Blocked today",
             style = MaterialTheme.typography.headlineMedium,
             color = colors.textPrimary,
             modifier =
@@ -304,47 +524,43 @@ private fun TimeBlockedCard(
                     .align(Alignment.CenterHorizontally)
                     .semantics { heading() },
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Box(
             modifier =
                 Modifier
                     .align(Alignment.CenterHorizontally)
                     .clip(CircleShape)
-                    .background(colors.primaryContainer)
+                    .background(if (hasRecord) colors.primaryContainer else colors.innerCard)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(
-                text = "Your daily record: ${formatHms(state.stats.bestDayMs / 1000L)}",
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.primary,
+                text =
+                    if (hasRecord) {
+                        "Your daily record: ${formatHms(state.stats.bestDayMs / 1000L)}"
+                    } else {
+                        "No record set yet"
+                    },
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = if (hasRecord) colors.primary else colors.textSecondary,
             )
         }
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
         FlipClock(
             totalSeconds = state.displayClockSeconds,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         ModeAndDurationRow(
             state = state,
-            isRunning = isRunning,
             onModeClick = onModeClick,
             onDurationClick = onDurationClick,
         )
 
         Spacer(modifier = Modifier.height(16.dp))
         PrimaryButton3D(
-            text =
-                when {
-                    !isRunning -> "Block Now"
-                    isBeast -> "Beast Mode Active"
-                    else -> "End session"
-                },
-            leadingIcon = if (isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-            enabled = !isBeast,
-            containerColor = if (isRunning && !isBeast) colors.danger else null,
-            edgeColor = if (isRunning && !isBeast) colors.danger.copy(alpha = 0.75f) else null,
+            text = "Block Now",
+            leadingIcon = Icons.Rounded.PlayArrow,
             onClick = onBlockNowClick,
         )
     }
@@ -353,40 +569,45 @@ private fun TimeBlockedCard(
 @Composable
 private fun ModeAndDurationRow(
     state: HomeUiState,
-    isRunning: Boolean,
     onModeClick: () -> Unit,
     onDurationClick: () -> Unit,
 ) {
     val colors = ScrollbaneTheme.colors
+    val isAllApps = state.preferences.blockMode == BlockMode.ALL_APPS
+    val iconPackages =
+        if (isAllApps) {
+            state.preferences.allowedPackages.toList().ifEmpty {
+                state.installedApps.take(1).map { it.packageName }
+            }
+        } else {
+            state.preferences.blockedPackages.toList()
+        }
+    val modeText =
+        if (isAllApps) {
+            "All apps"
+        } else {
+            val count = state.preferences.blockedPackages.size
+            when {
+                count > 3 -> "Specific apps +${count - 3}"
+                else -> "Specific apps"
+            }
+        }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val modeText =
-            if (state.preferences.blockMode == BlockMode.ALL_APPS) {
-                "All apps"
-            } else {
-                val count = state.preferences.blockedPackages.size
-                if (count > 3) "Specific apps +${count - 3}" else "Specific apps ($count)"
-            }
         Row(
             modifier =
                 Modifier
                     .weight(1f)
                     .clip(CircleShape)
                     .background(colors.innerCard)
-                    .clickable(enabled = !isRunning, onClick = onModeClick)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .clickable(onClick = onModeClick)
+                    .padding(horizontal = 12.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIconStack(
-                apps =
-                    listOf(
-                        AppBadgeVisual("T", Color(0xFFE53935)),
-                        AppBadgeVisual("I", Color(0xFFD81B60)),
-                        AppBadgeVisual("O", Color(0xFFFB8C00)),
-                    ),
-            )
+            RealAppIconStack(packageNames = iconPackages)
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = modeText,
@@ -409,8 +630,8 @@ private fun ModeAndDurationRow(
                 Modifier
                     .clip(CircleShape)
                     .background(colors.innerCard)
-                    .clickable(enabled = !isRunning, onClick = onDurationClick)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .clickable(onClick = onDurationClick)
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -439,7 +660,9 @@ private fun ModeAndDurationRow(
 @Composable
 private fun AppIntentionsCard(
     intentions: List<AppIntention>,
+    onReloadClick: () -> Unit,
     onAddClick: () -> Unit,
+    onIntentionClick: (AppIntention) -> Unit,
 ) {
     val colors = ScrollbaneTheme.colors
     ScrollbaneCard {
@@ -454,7 +677,7 @@ private fun AppIntentionsCard(
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.textPrimary,
                 )
-                IconButton(onClick = {}) {
+                IconButton(onClick = onReloadClick) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = "Refresh intentions",
@@ -467,7 +690,7 @@ private fun AppIntentionsCard(
             Box(
                 modifier =
                     Modifier
-                        .size(36.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(colors.primary)
                         .clickable(onClick = onAddClick),
@@ -488,7 +711,10 @@ private fun AppIntentionsCard(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 intentions.forEach { intention ->
-                    IntentionTile(intention = intention)
+                    IntentionTile(
+                        intention = intention,
+                        onClick = { onIntentionClick(intention) },
+                    )
                 }
             }
         }
@@ -501,7 +727,7 @@ private fun AppIntentionsCard(
                     .clip(RoundedCornerShape(ScrollbaneRadii.InnerCard))
                     .border(1.dp, colors.border, RoundedCornerShape(ScrollbaneRadii.InnerCard))
                     .clickable(onClick = onAddClick)
-                    .padding(vertical = 14.dp),
+                    .padding(vertical = 15.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -522,18 +748,22 @@ private fun AppIntentionsCard(
 }
 
 @Composable
-private fun IntentionTile(intention: AppIntention) {
+private fun IntentionTile(
+    intention: AppIntention,
+    onClick: () -> Unit,
+) {
     val colors = ScrollbaneTheme.colors
-    val iconBitmap = rememberAppIcon(intention.packageName)
+    val iconBitmap = rememberPackageIconBitmap(intention.packageName)
 
     Column(
         modifier =
             Modifier
-                .width(104.dp)
+                .width(106.dp)
                 .clip(RoundedCornerShape(ScrollbaneRadii.Tile))
                 .border(1.dp, colors.border, RoundedCornerShape(ScrollbaneRadii.Tile))
                 .background(colors.card)
-                .padding(12.dp),
+                .clickable(onClick = onClick)
+                .padding(vertical = 14.dp, horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -574,27 +804,6 @@ private fun IntentionTile(intention: AppIntention) {
             style = MaterialTheme.typography.labelLarge,
             color = if (intention.isExhausted) colors.danger else colors.textSecondary,
         )
-    }
-}
-
-@Composable
-private fun rememberAppIcon(packageName: String): ImageBitmap? {
-    val context = LocalContext.current
-    return remember(packageName) {
-        runCatching {
-            val d: Drawable = context.packageManager.getApplicationIcon(packageName)
-            if (d is BitmapDrawable && d.bitmap != null) {
-                d.bitmap.asImageBitmap()
-            } else {
-                val w = d.intrinsicWidth.takeIf { it > 0 } ?: 96
-                val h = d.intrinsicHeight.takeIf { it > 0 } ?: 96
-                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                val c = Canvas(bmp)
-                d.setBounds(0, 0, c.width, c.height)
-                d.draw(c)
-                bmp.asImageBitmap()
-            }
-        }.getOrNull()
     }
 }
 

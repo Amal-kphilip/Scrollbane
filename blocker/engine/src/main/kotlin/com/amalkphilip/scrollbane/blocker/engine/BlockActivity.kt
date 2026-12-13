@@ -1,16 +1,11 @@
 package com.amalkphilip.scrollbane.blocker.engine
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,14 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -45,18 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.amalkphilip.scrollbane.core.designsystem.component.FlipClock
-import com.amalkphilip.scrollbane.core.designsystem.component.GradientHeader
 import com.amalkphilip.scrollbane.core.designsystem.component.PrimaryButton3D
-import com.amalkphilip.scrollbane.core.designsystem.component.ScrollbaneCard
+import com.amalkphilip.scrollbane.core.designsystem.component.Scrollbane3DBadge
 import com.amalkphilip.scrollbane.core.designsystem.theme.ScrollbaneTheme
 import com.amalkphilip.scrollbane.core.domain.repository.ActiveSessionRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -75,7 +61,6 @@ class BlockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val blockedPkg = intent.getStringExtra(BlockerLauncher.EXTRA_BLOCKED_PACKAGE).orEmpty()
         val blockedLabel = intent.getStringExtra(BlockerLauncher.EXTRA_BLOCKED_LABEL).orEmpty()
 
         setContent {
@@ -90,8 +75,7 @@ class BlockActivity : ComponentActivity() {
 
             ScrollbaneTheme {
                 BlockScreenContent(
-                    blockedPackage = blockedPkg,
-                    blockedLabel = blockedLabel.ifEmpty { "This app" },
+                    blockedLabel = blockedLabel.ifEmpty { "this app" },
                     remainingSeconds =
                         activeSession?.let { session ->
                             (session.remainingMs(SystemClock.elapsedRealtime()) / 1000L).coerceAtLeast(0L)
@@ -116,15 +100,14 @@ class BlockActivity : ComponentActivity() {
 
 @Composable
 private fun BlockScreenContent(
-    blockedPackage: String,
     blockedLabel: String,
     remainingSeconds: Long,
     beastMode: Boolean,
     onGoHome: () -> Unit,
     onEmergencyUnlock: (String) -> Unit,
 ) {
-    val colors = ScrollbaneTheme.colors
     var liveRemaining by remember(remainingSeconds) { mutableLongStateOf(remainingSeconds) }
+    var showHowToUnlock by remember { mutableStateOf(false) }
     var showEmergencyDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(remainingSeconds) {
@@ -135,73 +118,46 @@ private fun BlockScreenContent(
         }
     }
 
-    val iconBitmap = rememberBlockedAppIcon(blockedPackage)
-
-    Column(
+    Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(colors.surface)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF0E4DF7), Color(0xFF0028B5)),
+                    ),
+                )
+                .statusBarsPadding()
                 .navigationBarsPadding(),
+        contentAlignment = Alignment.Center,
     ) {
-        GradientHeader(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                BlockedAppHero(iconBitmap = iconBitmap, blockedLabel = blockedLabel)
-                Spacer(modifier = Modifier.height(24.dp))
-                ScrollbaneCard {
-                    if (beastMode) {
-                        Box(
-                            modifier =
-                                Modifier
-                                    .align(Alignment.CenterHorizontally)
-                                    .clip(CircleShape)
-                                    .background(colors.dangerBg)
-                                    .padding(horizontal = 14.dp, vertical = 6.dp),
-                        ) {
-                            Text(
-                                text = "BEAST MODE ACTIVE",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = colors.danger,
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(14.dp))
-                    }
-                    FlipClock(
-                        totalSeconds = liveRemaining,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
-                }
-            }
-        }
-
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .padding(horizontal = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            PrimaryButton3D(
-                text = "Go Home",
-                leadingIcon = Icons.Rounded.Home,
-                onClick = onGoHome,
-            )
-            if (beastMode) {
-                Spacer(modifier = Modifier.height(8.dp))
-                TextButton(onClick = { showEmergencyDialog = true }) {
-                    Text(
-                        text = "Emergency Unlock",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                    )
-                }
+            Scrollbane3DBadge(darkSlateStyle = true, size = 116.dp)
+            Spacer(modifier = Modifier.height(28.dp))
+
+            if (showHowToUnlock) {
+                HowToUnlockContent(onAcknowledge = { showHowToUnlock = false })
+            } else {
+                StandardShieldContent(
+                    blockedLabel = blockedLabel,
+                    liveRemaining = liveRemaining,
+                    beastMode = beastMode,
+                    onGoHome = onGoHome,
+                    onUnlockTap = {
+                        if (beastMode) {
+                            showEmergencyDialog = true
+                        } else {
+                            showHowToUnlock = true
+                        }
+                    },
+                )
             }
         }
     }
@@ -218,48 +174,94 @@ private fun BlockScreenContent(
 }
 
 @Composable
-private fun BlockedAppHero(
-    iconBitmap: ImageBitmap?,
+private fun StandardShieldContent(
     blockedLabel: String,
+    liveRemaining: Long,
+    beastMode: Boolean,
+    onGoHome: () -> Unit,
+    onUnlockTap: () -> Unit,
 ) {
-    if (iconBitmap != null) {
-        Image(
-            bitmap = iconBitmap,
-            contentDescription = blockedLabel,
-            modifier =
-                Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(18.dp)),
-        )
-    } else {
+    if (beastMode) {
         Box(
             modifier =
                 Modifier
-                    .size(72.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.22f)),
-            contentAlignment = Alignment.Center,
+                    .background(Color.White.copy(alpha = 0.16f))
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Lock,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(36.dp),
+            Text(
+                text = "BEAST MODE • ${formatShieldRemaining(liveRemaining)} LEFT",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
             )
         }
+        Spacer(modifier = Modifier.height(14.dp))
     }
-    Spacer(modifier = Modifier.height(16.dp))
+
     Text(
-        text = "You’re focusing",
+        text = "Staying Focused",
         style = MaterialTheme.typography.displayMedium,
         color = Color.White,
-    )
-    Spacer(modifier = Modifier.height(6.dp))
-    Text(
-        text = "$blockedLabel is blocked right now. Defeat the scroll.",
-        style = MaterialTheme.typography.bodyLarge,
-        color = Color.White.copy(alpha = 0.9f),
         textAlign = TextAlign.Center,
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    Text(
+        text =
+            "Complete your Focus Session\nbefore using $blockedLabel" +
+                if (!beastMode && liveRemaining > 0L) " (${formatShieldRemaining(liveRemaining)} left)" else "",
+        style = MaterialTheme.typography.bodyLarge,
+        color = Color.White.copy(alpha = 0.90f),
+        textAlign = TextAlign.Center,
+    )
+    Spacer(modifier = Modifier.height(28.dp))
+    PrimaryButton3D(
+        text = "Defeat the Scroll",
+        containerColor = Color.White,
+        edgeColor = Color(0xFFB5CCFF).copy(alpha = 0.45f),
+        contentColor = Color(0xFF0033E6),
+        onClick = onGoHome,
+    )
+    Spacer(modifier = Modifier.height(10.dp))
+    TextButton(onClick = onUnlockTap) {
+        Text(
+            text = if (beastMode) "Emergency Unlock?" else "Unlock?",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+            color = Color.White.copy(alpha = 0.92f),
+        )
+    }
+}
+
+@Composable
+private fun HowToUnlockContent(onAcknowledge: () -> Unit) {
+    Text(
+        text = "How to unlock 👇",
+        style = MaterialTheme.typography.displayMedium,
+        color = Color.White,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(modifier = Modifier.height(14.dp))
+    Text(
+        text = "Open Scrollbane and tap \"Give Up\"",
+        style = MaterialTheme.typography.bodyLarge,
+        color = Color.White.copy(alpha = 0.92f),
+        textAlign = TextAlign.Center,
+    )
+    Spacer(modifier = Modifier.height(18.dp))
+    Text(
+        text =
+            "DON'T delete Scrollbane while your apps are blocked — " +
+                "ending from inside the app forfeits session XP cleanly.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = Color.White.copy(alpha = 0.88f),
+        textAlign = TextAlign.Center,
+    )
+    Spacer(modifier = Modifier.height(28.dp))
+    PrimaryButton3D(
+        text = "OK",
+        containerColor = Color.White,
+        edgeColor = Color(0xFFB5CCFF).copy(alpha = 0.45f),
+        contentColor = Color(0xFF0033E6),
+        onClick = onAcknowledge,
     )
 }
 
@@ -329,25 +331,9 @@ private fun EmergencyUnlockDialog(
     )
 }
 
-@Composable
-private fun rememberBlockedAppIcon(packageName: String): ImageBitmap? {
-    val context = LocalContext.current
-    return remember(packageName) {
-        if (packageName.isBlank()) return@remember null
-        runCatching {
-            val drawable = context.packageManager.getApplicationIcon(packageName)
-            drawable.toBitmapSafe().asImageBitmap()
-        }.getOrNull()
-    }
-}
-
-private fun Drawable.toBitmapSafe(): Bitmap {
-    if (this is BitmapDrawable && bitmap != null) return bitmap
-    val w = intrinsicWidth.takeIf { it > 0 } ?: 96
-    val h = intrinsicHeight.takeIf { it > 0 } ?: 96
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    setBounds(0, 0, canvas.width, canvas.height)
-    draw(canvas)
-    return bmp
+private fun formatShieldRemaining(totalSec: Long): String {
+    val h = totalSec / 3600L
+    val m = (totalSec % 3600L) / 60L
+    val s = totalSec % 60L
+    return if (h > 0L) "${h}h ${m}m" else "%d:%02d".format(m, s)
 }

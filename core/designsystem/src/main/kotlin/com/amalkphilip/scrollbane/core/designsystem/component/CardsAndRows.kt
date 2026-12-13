@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -93,27 +93,29 @@ fun SessionCard(
                 .clip(RoundedCornerShape(ScrollbaneRadii.InnerCard))
                 .border(1.dp, colors.border, RoundedCornerShape(ScrollbaneRadii.InnerCard))
                 .background(colors.card)
+                .clickable(onClick = onMoreClick)
                 .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier =
                 Modifier
-                    .size(44.dp)
+                    .size(50.dp)
                     .clip(CircleShape)
-                    .background(colors.innerCard),
+                    .background(colors.innerCard)
+                    .border(1.dp, colors.border, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = emoji, fontSize = 20.sp)
+            Text(text = emoji, fontSize = 24.sp)
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
                 color = colors.textPrimary,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -122,18 +124,29 @@ fun SessionCard(
             ) {
                 Text(
                     text = timeRange,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                     maxLines = 1,
                 )
                 XpPill(xp = xpReward, prefix = "+")
             }
         }
-        IconButton(onClick = onMoreClick) {
+        Spacer(modifier = Modifier.width(8.dp))
+        Box(
+            modifier =
+                Modifier
+                    .width(42.dp)
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(21.dp))
+                    .background(if (colors.isDark) colors.innerCard else Color(0xFFE4E6EB))
+                    .clickable(role = Role.Button, onClick = onMoreClick),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(
                 imageVector = Icons.Rounded.MoreHoriz,
                 contentDescription = "Options for $title",
                 tint = colors.textPrimary,
+                modifier = Modifier.size(22.dp),
             )
         }
     }
@@ -163,7 +176,7 @@ fun IdeaCard(
                 style =
                     Stroke(
                         width = 1.5.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f),
                     ),
                 cornerRadius = CornerRadius(18.dp.toPx(), 18.dp.toPx()),
             )
@@ -178,21 +191,22 @@ fun IdeaCard(
             Box(
                 modifier =
                     Modifier
-                        .size(44.dp)
+                        .size(50.dp)
                         .clip(CircleShape)
-                        .background(colors.innerCard),
+                        .background(colors.innerCard)
+                        .border(1.dp, colors.border, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = emoji, fontSize = 20.sp)
+                Text(text = emoji, fontSize = 24.sp)
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
                     color = colors.textPrimary,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -201,7 +215,7 @@ fun IdeaCard(
                 ) {
                     Text(
                         text = timeRange,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                         maxLines = 1,
                     )
@@ -212,7 +226,10 @@ fun IdeaCard(
                 imageVector = Icons.Rounded.Add,
                 contentDescription = "Add $title template",
                 tint = colors.primary,
-                modifier = Modifier.padding(end = 4.dp),
+                modifier =
+                    Modifier
+                        .padding(end = 4.dp)
+                        .size(26.dp),
             )
         }
     }
@@ -228,22 +245,27 @@ fun RankRow(
     modifier: Modifier = Modifier,
 ) {
     val colors = ScrollbaneTheme.colors
-    val rowBg = if (isCurrentUser) colors.primaryContainer.copy(alpha = 0.65f) else Color.Transparent
+    val rowBg =
+        when {
+            !isCurrentUser -> Color.Transparent
+            colors.isDark -> colors.primaryContainer.copy(alpha = 0.65f)
+            else -> Color(0xFFE3F0FF)
+        }
 
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(ScrollbaneRadii.InnerCard))
+                .clip(RoundedCornerShape(16.dp))
                 .background(rowBg)
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 14.dp)
                 .semantics {
                     contentDescription = "Rank $rank, $username, $xp XP"
                 },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.width(30.dp),
+            modifier = Modifier.width(34.dp),
             contentAlignment = Alignment.Center,
         ) {
             when (rank) {
@@ -254,35 +276,35 @@ fun RankRow(
                     Text(
                         text = rank.toString(),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = if (rank <= 20) colors.success else colors.danger,
+                        color = if (rank <= 20) colors.success else colors.textSecondary,
                     )
             }
         }
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Box(
             modifier =
                 Modifier
-                    .size(40.dp)
+                    .size(46.dp)
                     .clip(CircleShape)
                     .background(avatarColor),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = username.take(1).uppercase(),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = colors.textPrimary,
+                text = username.removePrefix("@").take(1).uppercase(),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
+                color = Color(0xFF0B0B0F),
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(14.dp))
         Text(
             text = username,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
             color = colors.textPrimary,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = "$xp XP",
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium, fontSize = 16.sp),
             color = colors.textSecondary,
         )
     }
@@ -303,14 +325,14 @@ fun UsageBar(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(ScrollbaneRadii.InnerCard))
                 .background(colors.innerCard)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier =
                 Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(40.dp)
+                    .clip(CircleShape)
                     .background(badgeColor),
             contentAlignment = Alignment.Center,
         ) {
@@ -350,7 +372,7 @@ fun UsageBar(
                 Box(
                     modifier =
                         Modifier
-                            .fillMaxWidth(fraction.coerceIn(0.04f, 1f))
+                            .fillMaxWidth(fraction.coerceIn(0.03f, 1f))
                             .height(6.dp)
                             .clip(RoundedCornerShape(ScrollbaneRadii.Pill))
                             .background(colors.primary),
