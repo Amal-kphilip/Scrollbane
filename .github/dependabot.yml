@@ -18,13 +18,18 @@ updates:
           - "io.mockk*"
           - "app.cash.turbine*"
           - "org.jetbrains.kotlinx:kover*"
-    # Temporary: keep material3 < 1.5.0 (requires AGP 9.1.0+) while on AGP 8.10.0.
+    # Temporary: keep material3 < 1.5.0, navigation < 2.10.0, and lifecycle < 2.11.0
+    # (which require AGP 9.1.0+) while on AGP 8.10.0.
     # Remove this ignore block after completing the AGP 9 migration.
     ignore:
       - dependency-name: "androidx.compose:compose-bom"
         versions: [">= 2026.12.00"]
       - dependency-name: "androidx.compose.material3:material3*"
         versions: [">= 1.5.0"]
+      - dependency-name: "androidx.navigation:*"
+        versions: [">= 2.10.0"]
+      - dependency-name: "androidx.lifecycle:*"
+        versions: [">= 2.11.0"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
