@@ -171,7 +171,9 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
           disable-animations: true
-          script: ./gradlew :blocker:engine:connectedDebugAndroidTest :app:connectedDebugAndroidTest
+          script: |
+            ./gradlew :blocker:engine:connectedDebugAndroidTest
+            ./gradlew :app:connectedDebugAndroidTest
 
       - name: Upload instrumentation test reports
         if: always()
