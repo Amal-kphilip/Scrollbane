@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-play-integrity",
 };
 
-interface SubmitSessionBody {
+export interface ValidatedSessionBody {
   idempotency_key: string;
   started_at: string;
   ended_at: string;
@@ -15,18 +15,118 @@ interface SubmitSessionBody {
   mode: "ALL_APPS" | "SPECIFIC_APPS";
   strict: boolean;
   status: "COMPLETED" | "CANCELLED" | "EMERGENCY_UNLOCKED";
-  source_type?: string;
-  schedule_id?: string | null;
-  emergency_unlock_reason?: string | null;
+  source_type: string;
+  schedule_id: string | null;
+  emergency_unlock_reason: string | null;
 }
 
 export interface SubmitSessionDeps {
   getEnv?: (key: string) => string | undefined;
   createClientFn?: typeof createClient;
   logError?: (msg: string) => void;
+  nowMsFn?: () => number;
 }
 
-const DAILY_XP_CAP = 300;
+const MAX_FUTURE_SKEW_MS = 5 * 60_000;
+const MAX_OFFLINE_AGE_MS = 30 * 86_400_000;
+const MAX_PLANNED_MS = 24 * 3600_000;
+const MAX_SESSION_MS = 12 * 3600_000;
+const VALID_MODES = new Set(["ALL_APPS", "SPECIFIC_APPS"]);
+const VALID_STATUSES = new Set(["COMPLETED", "CANCELLED", "EMERGENCY_UNLOCKED"]);
+
+export function validateSubmitSessionPayload(
+  raw: unknown,
+  nowMs: number,
+): { ok: true; value: ValidatedSessionBody } | { ok: false; error: string } {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return { ok: false, error: "Invalid payload" };
+  }
+
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.idempotency_key !== "string") {
+    return { ok: false, error: "Invalid idempotency_key" };
+  }
+  const idempotencyKey = obj.idempotency_key.trim();
+  if (idempotencyKey.length === 0 || idempotencyKey.length > 128) {
+    return { ok: false, error: "Invalid idempotency_key" };
+  }
+
+  if (typeof obj.started_at !== "string" || typeof obj.ended_at !== "string") {
+    return { ok: false, error: "Invalid timestamps" };
+  }
+  const startMs = Date.parse(obj.started_at);
+  const endMs = Date.parse(obj.ended_at);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) {
+    return { ok: false, error: "Invalid timestamps" };
+  }
+  if (endMs > nowMs + MAX_FUTURE_SKEW_MS) {
+    return { ok: false, error: "Session end timestamp cannot be in the future" };
+  }
+  if (startMs < nowMs - MAX_OFFLINE_AGE_MS) {
+    return { ok: false, error: "Session start timestamp exceeds offline sync window" };
+  }
+
+  if (typeof obj.elapsed_ms !== "number" || !Number.isFinite(obj.elapsed_ms) || obj.elapsed_ms < 0) {
+    return { ok: false, error: "Invalid elapsed_ms" };
+  }
+  if (typeof obj.planned_ms !== "number" || !Number.isFinite(obj.planned_ms) || obj.planned_ms <= 0 || obj.planned_ms > MAX_PLANNED_MS) {
+    return { ok: false, error: "Invalid planned_ms" };
+  }
+
+  if (typeof obj.mode !== "string" || !VALID_MODES.has(obj.mode)) {
+    return { ok: false, error: "Invalid mode" };
+  }
+  if (typeof obj.strict !== "boolean") {
+    return { ok: false, error: "Invalid strict flag" };
+  }
+  if (typeof obj.status !== "string" || !VALID_STATUSES.has(obj.status)) {
+    return { ok: false, error: "Invalid status" };
+  }
+
+  let sourceType = "MANUAL";
+  if (obj.source_type !== undefined) {
+    if (typeof obj.source_type !== "string" || obj.source_type.trim().length === 0 || obj.source_type.length > 32) {
+      return { ok: false, error: "Invalid source_type" };
+    }
+    sourceType = obj.source_type.trim();
+  }
+
+  let scheduleId: string | null = null;
+  if (obj.schedule_id !== undefined && obj.schedule_id !== null) {
+    if (typeof obj.schedule_id !== "string" || obj.schedule_id.length > 128) {
+      return { ok: false, error: "Invalid schedule_id" };
+    }
+    scheduleId = obj.schedule_id;
+  }
+
+  let emergencyUnlockReason: string | null = null;
+  if (obj.emergency_unlock_reason !== undefined && obj.emergency_unlock_reason !== null) {
+    if (typeof obj.emergency_unlock_reason !== "string" || obj.emergency_unlock_reason.length > 256) {
+      return { ok: false, error: "Invalid emergency_unlock_reason" };
+    }
+    emergencyUnlockReason = obj.emergency_unlock_reason;
+  }
+
+  const wallSpanMs = endMs - startMs;
+  const validatedElapsedMs = Math.floor(Math.min(obj.elapsed_ms, wallSpanMs + 60_000, MAX_SESSION_MS));
+
+  return {
+    ok: true,
+    value: {
+      idempotency_key: idempotencyKey,
+      started_at: new Date(startMs).toISOString(),
+      ended_at: new Date(endMs).toISOString(),
+      elapsed_ms: validatedElapsedMs,
+      planned_ms: Math.floor(obj.planned_ms),
+      mode: obj.mode as ValidatedSessionBody["mode"],
+      strict: obj.strict,
+      status: obj.status as ValidatedSessionBody["status"],
+      source_type: sourceType,
+      schedule_id: scheduleId,
+      emergency_unlock_reason: emergencyUnlockReason,
+    },
+  };
+}
 
 export async function handleSubmitSession(req: Request, deps: SubmitSessionDeps = {}): Promise<Response> {
   if (req.method === "OPTIONS") {
@@ -35,11 +135,16 @@ export async function handleSubmitSession(req: Request, deps: SubmitSessionDeps 
 
   const getEnv = deps.getEnv ?? ((k: string) => Deno.env.get(k));
   const makeClient = deps.createClientFn ?? createClient;
+  const logError = deps.logError ?? console.error;
+  const nowMsFn = deps.nowMsFn ?? (() => Date.now());
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Missing Authorization" }), { status: 401, headers: corsHeaders });
+      return new Response(JSON.stringify({ error: "Missing Authorization" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const supabaseUrl = getEnv("SUPABASE_URL")!;
@@ -51,134 +156,68 @@ export async function handleSubmitSession(req: Request, deps: SubmitSessionDeps 
     });
     const { data: { user }, error: authErr } = await userClient.auth.getUser();
     if (authErr || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    const body: SubmitSessionBody = await req.json();
-    if (!body.idempotency_key || !body.started_at || !body.ended_at) {
-      return new Response(JSON.stringify({ error: "Invalid payload" }), { status: 400, headers: corsHeaders });
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON payload" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
+    const validated = validateSubmitSessionPayload(rawBody, nowMsFn());
+    if (!validated.ok) {
+      return new Response(JSON.stringify({ error: validated.error }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const body = validated.value;
     const admin = makeClient(supabaseUrl, serviceKey);
+    const { data, error: rpcErr } = await admin.rpc("record_session_and_xp", {
+      p_user_id: user.id,
+      p_idempotency_key: body.idempotency_key,
+      p_started_at: body.started_at,
+      p_ended_at: body.ended_at,
+      p_elapsed_ms: body.elapsed_ms,
+      p_planned_ms: body.planned_ms,
+      p_mode: body.mode,
+      p_strict: body.strict,
+      p_status: body.status,
+      p_source_type: body.source_type,
+      p_schedule_id: body.schedule_id,
+      p_emergency_unlock_reason: body.emergency_unlock_reason,
+    });
 
-    // 1. Idempotency check
-    const { data: existing } = await admin
-      .from("session_events")
-      .select("id")
-      .eq("idempotency_key", body.idempotency_key)
-      .maybeSingle();
+    if (rpcErr || !data) {
+      throw new Error(rpcErr?.message ?? "record_session_and_xp returned empty");
+    }
 
-    if (existing) {
+    if (data.status === "deduplicated") {
       return new Response(JSON.stringify({ ok: true, deduplicated: true, awarded_xp: 0 }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // 2. Validate timestamps & duration
-    const startMs = Date.parse(body.started_at);
-    const endMs = Date.parse(body.ended_at);
-    if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) {
-      return new Response(JSON.stringify({ error: "Invalid timestamps" }), { status: 400, headers: corsHeaders });
-    }
-    const wallSpanMs = endMs - startMs;
-    const validatedElapsedMs = Math.min(Math.max(0, body.elapsed_ms), wallSpanMs + 60_000, 12 * 3600_000);
-
-    // 3. Insert session event
-    const { data: inserted, error: insertErr } = await admin
-      .from("session_events")
-      .insert({
-        user_id: user.id,
-        idempotency_key: body.idempotency_key,
-        started_at: body.started_at,
-        ended_at: body.ended_at,
-        elapsed_ms: validatedElapsedMs,
-        planned_ms: body.planned_ms,
-        mode: body.mode,
-        strict: body.strict,
-        status: body.status,
-        source_type: body.source_type ?? "MANUAL",
-        schedule_id: body.schedule_id ?? null,
-        emergency_unlock_reason: body.emergency_unlock_reason ?? null,
-      })
-      .select("id")
-      .single();
-
-    if (insertErr) {
-      return new Response(JSON.stringify({ error: insertErr.message }), { status: 400, headers: corsHeaders });
-    }
-
-    // 4. Compute server-authoritative XP
-    let awardedXp = 0;
-    if (body.status === "COMPLETED") {
-      const minutes = Math.floor(validatedElapsedMs / 60_000);
-      const quarters = Math.floor(minutes / 15);
-      const baseXp = quarters * 2.5;
-      awardedXp = Math.floor(body.strict ? baseXp * 1.5 : baseXp);
-
-      // Enforce daily XP cap
-      const todayIso = new Date().toISOString().slice(0, 10);
-      const { data: todayRows } = await admin
-        .from("xp_ledger")
-        .select("amount")
-        .eq("user_id", user.id)
-        .gte("created_at", `${todayIso}T00:00:00Z`);
-      const todayTotal = (todayRows ?? []).reduce((sum, r) => sum + (r.amount ?? 0), 0);
-      awardedXp = Math.max(0, Math.min(awardedXp, DAILY_XP_CAP - todayTotal));
-    }
-
-    if (awardedXp > 0) {
-      await admin.from("xp_ledger").insert({
-        user_id: user.id,
-        amount: awardedXp,
-        reason: body.schedule_id ? "SCHEDULE_COMPLETED" : "FOCUS_COMPLETED",
-        source_id: inserted.id,
-      });
-
-      const cohortId = await admin.rpc("ensure_user_cohort", { p_user_id: user.id });
-      if (cohortId.data) {
-        const { data: member } = await admin
-          .from("cohort_members")
-          .select("weekly_xp")
-          .eq("cohort_id", cohortId.data)
-          .eq("user_id", user.id)
-          .single();
-        await admin
-          .from("cohort_members")
-          .update({ weekly_xp: (member?.weekly_xp ?? 0) + awardedXp })
-          .eq("cohort_id", cohortId.data)
-          .eq("user_id", user.id);
-      }
-
-      const { data: stats } = await admin
-        .from("user_stats")
-        .select("total_xp, streak, last_active_date, best_day_ms")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      const todayDate = new Date().toISOString().slice(0, 10);
-      const yesterdayDate = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-      const prevStreak = stats?.streak ?? 0;
-      let newStreak = 1;
-      if (stats?.last_active_date === todayDate) {
-        newStreak = prevStreak;
-      } else if (stats?.last_active_date === yesterdayDate) {
-        newStreak = prevStreak + 1;
-      }
-
-      await admin.from("user_stats").upsert({
-        user_id: user.id,
-        total_xp: (stats?.total_xp ?? 0) + awardedXp,
-        streak: newStreak,
-        last_active_date: todayDate,
-        best_day_ms: Math.max(stats?.best_day_ms ?? 0, validatedElapsedMs),
-        updated_at: new Date().toISOString(),
+    if (data.status === "overlap") {
+      return new Response(JSON.stringify({ error: "Overlapping session" }), {
+        status: 409,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    return new Response(JSON.stringify({ ok: true, awarded_xp: awardedXp }), {
+    return new Response(JSON.stringify({ ok: true, awarded_xp: data.awarded_xp ?? 0 }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return internalErrorResponse("submit-session", err, corsHeaders, deps.logError);
+    return internalErrorResponse("submit-session", err, corsHeaders, logError);
   }
 }
