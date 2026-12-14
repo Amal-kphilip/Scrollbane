@@ -4,7 +4,7 @@ import { handleSubmitSession } from "./submit-session/handler.ts";
 import { handleWeeklyRollover } from "./weekly-league-rollover/handler.ts";
 
 const fakeEnv = (key: string): string | undefined => {
-  if (key === "CRON_SECRET") return undefined;
+  if (key === "CRON_SECRET") return "test-cron-secret";
   return `stub-${key.toLowerCase()}`;
 };
 
@@ -42,6 +42,7 @@ Deno.test("weekly-league-rollover returns generic 500 and never leaks exception 
   const sentinel = "ROLLOVER_STACK_TRACE_DETAIL_442";
   const req = new Request("https://example.supabase.co/functions/v1/weekly-league-rollover", {
     method: "POST",
+    headers: { "x-cron-secret": "test-cron-secret" },
   });
 
   const res = await handleWeeklyRollover(req, {
