@@ -3,13 +3,26 @@ import { internalErrorResponse } from "../_shared/errors.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
 };
 
 export interface RolloverDeps {
   getEnv?: (key: string) => string | undefined;
   createClientFn?: typeof createClient;
   logError?: (msg: string) => void;
+  nowFn?: () => Date;
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const bytesA = enc.encode(a);
+  const bytesB = enc.encode(b);
+  const maxLen = Math.max(bytesA.length, bytesB.length);
+  let diff = bytesA.length ^ bytesB.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (bytesA[i] ?? 0) ^ (bytesB[i] ?? 0);
+  }
+  return diff === 0;
 }
 
 export async function handleWeeklyRollover(req: Request, deps: RolloverDeps = {}): Promise<Response> {
@@ -19,74 +32,51 @@ export async function handleWeeklyRollover(req: Request, deps: RolloverDeps = {}
 
   const getEnv = deps.getEnv ?? ((k: string) => Deno.env.get(k));
   const makeClient = deps.createClientFn ?? createClient;
+  const logError = deps.logError ?? console.error;
+  const nowFn = deps.nowFn ?? (() => new Date());
 
   try {
-    const supabaseUrl = getEnv("SUPABASE_URL")!;
-    const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY")!;
-    const cronSecret = getEnv("CRON_SECRET");
-    if (cronSecret && req.headers.get("x-cron-secret") !== cronSecret) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: corsHeaders });
+    const cronSecret = getEnv("CRON_SECRET")?.trim();
+    if (!cronSecret) {
+      logError("[weekly-league-rollover] CRON_SECRET is missing or empty");
+      return new Response(JSON.stringify({ error: "Service unavailable" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
+    const providedSecret = req.headers.get("x-cron-secret") ?? "";
+    if (!constantTimeEqual(providedSecret, cronSecret)) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const supabaseUrl = getEnv("SUPABASE_URL")!;
+    const serviceKey = getEnv("SUPABASE_SERVICE_ROLE_KEY")!;
     const admin = makeClient(supabaseUrl, serviceKey);
 
-    const now = new Date();
+    const now = nowFn();
     const dayOfWeek = now.getUTCDay() === 0 ? 7 : now.getUTCDay();
     const currentWeekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (dayOfWeek - 1)));
     const prevWeekStart = new Date(currentWeekStart.getTime() - 7 * 86_400_000);
     const prevWeekIso = prevWeekStart.toISOString().slice(0, 10);
     const currWeekIso = currentWeekStart.toISOString().slice(0, 10);
 
-    const { data: cohorts } = await admin
-      .from("league_cohorts")
-      .select("id, tier")
-      .eq("week_start", prevWeekIso);
+    const { data, error } = await admin.rpc("run_weekly_league_rollover", {
+      p_prev_week: prevWeekIso,
+      p_curr_week: currWeekIso,
+    });
 
-    const tierBuckets: Record<number, string[]> = { 1: [], 2: [], 3: [], 4: [], 5: [] };
-
-    for (const cohort of cohorts ?? []) {
-      const { data: members } = await admin
-        .from("cohort_members")
-        .select("user_id, weekly_xp")
-        .eq("cohort_id", cohort.id)
-        .order("weekly_xp", { ascending: false });
-
-      (members ?? []).forEach((m, index) => {
-        const rank = index + 1;
-        let nextTier = cohort.tier;
-        if (rank <= 20 && cohort.tier < 5 && m.weekly_xp > 0) {
-          nextTier = cohort.tier + 1;
-        } else if (rank > 25 && cohort.tier > 1) {
-          nextTier = cohort.tier - 1;
-        }
-        tierBuckets[nextTier].push(m.user_id);
-      });
+    if (error) {
+      throw new Error(error.message ?? "Rollover RPC failed");
     }
 
-    for (const tierStr of Object.keys(tierBuckets)) {
-      const tier = Number(tierStr);
-      const users = tierBuckets[tier];
-      for (let i = 0; i < users.length; i += 30) {
-        const chunk = users.slice(i, i + 30);
-        const { data: newCohort } = await admin
-          .from("league_cohorts")
-          .insert({ week_start: currWeekIso, tier })
-          .select("id")
-          .single();
-
-        if (newCohort) {
-          await admin.from("cohort_members").insert(
-            chunk.map((uid) => ({ cohort_id: newCohort.id, user_id: uid, weekly_xp: 0 })),
-          );
-          await admin.from("user_stats").update({ current_tier: tier }).in("user_id", chunk);
-        }
-      }
-    }
-
-    return new Response(JSON.stringify({ ok: true, week: currWeekIso }), {
+    return new Response(JSON.stringify(data), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return internalErrorResponse("weekly-league-rollover", err, corsHeaders, deps.logError);
+    return internalErrorResponse("weekly-league-rollover", err, corsHeaders, logError);
   }
 }
