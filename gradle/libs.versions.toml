@@ -28,7 +28,7 @@ mockk = "1.14.13"
 androidxTestExt = "1.2.1"
 espresso = "3.7.0"
 benchmarkMacro = "1.3.4"
-baselineProfilePlugin = "1.3.4"
+baselineProfilePlugin = "1.5.0"
 uiautomator = "2.3.0"
 jankstats = "1.0.0-beta01"
 
